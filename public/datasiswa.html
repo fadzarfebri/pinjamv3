@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Halaman Sedang Dalam Perbaikan</title>
+  <style>
+    :root {
+      --bg1: #a0c4ff;
+      --bg2: #bde0fe;
+      --bg3: #ffc6ff;
+      --card: rgba(255, 255, 255, 0.18);
+      --border: rgba(255, 255, 255, 0.35);
+      --text: #1f2937;
+      --accent: #6366f1;
+      --accent2: #22c55e;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      height: 100%;
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Noto Sans", "Liberation Sans", sans-serif;
+      color: var(--text);
+      background: linear-gradient(135deg, var(--bg1), var(--bg2) 50%, var(--bg3));
+    }
+
+    .grid-bg {
+      position: fixed;
+      inset: 0;
+      background-image:
+        radial-gradient(rgba(255,255,255,0.18) 1px, transparent 1px),
+        radial-gradient(rgba(255,255,255,0.12) 1px, transparent 1px);
+      background-size: 20px 20px, 40px 40px;
+      background-position: 0 0, 10px 10px;
+      pointer-events: none;
+      filter: saturate(120%);
+    }
+
+    .container {
+      min-height: 100%;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 720px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      backdrop-filter: blur(14px) saturate(110%);
+      -webkit-backdrop-filter: blur(14px) saturate(110%);
+      box-shadow:
+        0 12px 30px rgba(31, 41, 55, 0.18),
+        inset 0 1px 0 rgba(255,255,255,0.35);
+    }
+
+    .content {
+      padding: 28px;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .logo {
+      width: 56px;
+      height: 56px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(99,102,241,0.9), rgba(34,197,94,0.85));
+      box-shadow: 0 6px 18px rgba(99,102,241,0.35);
+      display: grid;
+      place-items: center;
+      color: white;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.6rem;
+      line-height: 1.2;
+    }
+
+    .subtitle {
+      margin-top: 6px;
+      opacity: 0.85;
+    }
+
+    .illustration {
+      margin: 18px 0 8px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      background: rgba(99,102,241,0.14);
+      border: 1px dashed rgba(99,102,241,0.35);
+      border-radius: 999px;
+      font-size: 0.95rem;
+      color: #111827;
+    }
+
+    .status {
+      margin-top: 16px;
+      display: grid;
+      gap: 8px;
+    }
+
+    .bar {
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.6);
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.55);
+    }
+    .bar > span {
+      display: block;
+      height: 100%;
+      width: 48%;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      box-shadow: 0 6px 14px rgba(99,102,241,0.35);
+      transition: width 1s ease;
+    }
+
+    .actions {
+      margin-top: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.6);
+      background: rgba(255,255,255,0.35);
+      color: #111827;
+      text-decoration: none;
+      font-weight: 600;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+      backdrop-filter: blur(8px);
+    }
+    .btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 10px 18px rgba(31,41,55,0.18);
+      background: rgba(255,255,255,0.5);
+    }
+    .btn.primary {
+      border-color: rgba(99,102,241,0.5);
+      background: linear-gradient(135deg, rgba(99,102,241,0.35), rgba(34,197,94,0.35));
+      color: #0f172a;
+    }
+
+    .footer {
+      padding: 12px 28px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.9rem;
+      opacity: 0.8;
+    }
+
+    @media (max-width: 520px) {
+      .content { padding: 22px; }
+      .logo { width: 48px; height: 48px; border-radius: 12px; }
+      h1 { font-size: 1.35rem; }
+      .footer { flex-direction: column; gap: 8px; }
+    }
+
+    /* Optional gentle pulse on progress */
+    @keyframes pulse {
+      0%, 100% { width: 46%; }
+      50% { width: 52%; }
+    }
+    .bar > span {
+      animation: pulse 3.5s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body>
+  <div class="grid-bg" aria-hidden="true"></div>
+
+  <main class="container" role="main">
+    <section class="card" aria-label="Halaman dalam perbaikan">
+      <div class="content">
+        <div class="header">
+          <div class="logo" aria-hidden="true">UP</div>
+          <div>
+            <h1>Halaman Sedang Dalam Perbaikan</h1>
+            <p class="subtitle">Kami sedang melakukan pemeliharaan untuk meningkatkan layanan. Terima kasih atas kesabaran Anda.</p>
+          </div>
+        </div>
+
+        <div class="illustration" aria-hidden="true">
+          <!-- Minimal inline SVG illustration -->
+          <svg width="240" height="120" viewBox="0 0 240 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="18" y="26" width="204" height="68" rx="12" fill="white" fill-opacity="0.45" stroke="white" stroke-opacity="0.55"/>
+            <rect x="28" y="38" width="112" height="12" rx="6" fill="#6366F1" fill-opacity="0.65"/>
+            <rect x="28" y="58" width="92" height="12" rx="6" fill="#22C55E" fill-opacity="0.65"/>
+            <rect x="28" y="78" width="156" height="12" rx="6" fill="#F59E0B" fill-opacity="0.55"/>
+            <circle cx="190" cy="52" r="16" fill="#6366F1" fill-opacity="0.18" stroke="#6366F1" stroke-opacity="0.45"/>
+            <path d="M184 52h12" stroke="#6366F1" stroke-width="2"/>
+            <path d="M190 46v12" stroke="#6366F1" stroke-width="2"/>
+          </svg>
+        </div>
+
+        <span class="pill" role="status" aria-live="polite">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"
+                  stroke="#6366F1" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          Pemeliharaan sedang berlangsung
+        </span>
+
+        <div class="status">
+          <div class="bar" aria-label="Perkiraan progres pemeliharaan">
+            <span aria-hidden="true"></span>
+          </div>
+          <small>Estimasi selesai: gatau yaa... Silakan coba beberapa saat lagi.</small>
+        </div>
+
+        <div class="actions">
+          <a class="btn primary" href="/" aria-label="Kembali ke beranda">Kembali ke Beranda</a>
+          <a class="btn" href="mailto:febrifadzar@gmail.com" aria-label="Hubungi dukungan">Hubungi Dukungan</a>
+          <a class="btn" href="#" onclick="location.reload()" aria-label="Muat ulang halaman">Muat Ulang</a>
+        </div>
+      </div>
+
+      <div class="footer" role="contentinfo">
+        <span>&copy; 2025 — pebbb</span>
+        <span>Versi halaman: 1.0.0</span>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

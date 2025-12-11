@@ -1,0 +1,39 @@
+{
+  "name": "peminjaman-ruangan",
+  "version": "1.3.8",
+  "description": "Aplikasi peminjaman ruangan sekolah dengan login siswa, admin, upload surat, ekspor data Excel, dan notifikasi.",
+  "main": "app.js",
+  "bin": "app.js",
+  "scripts": {
+    "start": "node app.js"
+  },
+  "dependencies": {
+    "bcrypt": "^6.0.0",
+    "body-parser": "^1.20.2",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.5",
+    "dotenv": "^16.6.1",
+    "ejs": "^3.1.10",
+    "exceljs": "^4.4.0",
+    "express": "^4.22.1",
+    "express-session": "^1.18.2",
+    "form-data": "^4.0.4",
+    "multer": "^1.4.5-lts.1",
+    "mysql2": "^3.15.3",
+    "node-fetch": "^2.7.0",
+    "xlsx": "^0.18.5"
+  },
+  "pkg": {
+    "assets": [
+      "uploads/**/*",
+      "public/**/*",
+      "views/**/*",
+      "node_modules/node-fetch/**/*",
+      "node_modules/fetch-blob/**/*",
+      "node_modules/formdata-polyfill/**/*"
+    ],
+    "targets": [
+      "node18-win-x64"
+    ]
+  }
+}

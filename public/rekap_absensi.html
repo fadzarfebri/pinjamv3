@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rekap Absensi</title>
+  <style>
+    :root {
+      --bg1: #949af1;
+      --bg2: #acfabf;
+      --bg3: #7170c2;
+      --bg4: #f8bede;
+      --card: rgba(255, 255, 255, 0.35);
+      --border: rgba(255, 255, 255, 0.45);
+      --text: #1f2937;
+      --accent: #8385fa;
+      --accent2: #22c55e;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      height: 100vh;
+      margin: 0;
+      font-family: "Poppins", ui-sans-serif, system-ui;
+      color: var(--text);
+      background: linear-gradient(135deg, var(--bg1), var(--bg2) 40%, var(--bg3) 70%, var(--bg4));
+      background-attachment: fixed;
+    }
+
+    .grid-bg {
+      position: fixed;
+      inset: 0;
+      background-image:
+        radial-gradient(rgba(255, 255, 255, 0.25) 1px, transparent 1px),
+        radial-gradient(rgba(255, 255, 255, 0.15) 1px, transparent 1px);
+      background-size: 24px 24px, 48px 48px;
+      background-position: 0 0, 12px 12px;
+      pointer-events: none;
+      filter: saturate(120%);
+    }
+
+    .container {
+      height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+
+    .card {
+      width: 100%;
+      max-width: auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      backdrop-filter: blur(18px) saturate(120%);
+      -webkit-backdrop-filter: blur(18px) saturate(120%);
+      box-shadow: 0 20px 40px rgba(31, 41, 55, 0.15),
+        inset 0 1px 0 rgba(255, 225, 128, 0.35);
+      transition: transform .3s ease, box-shadow .3s ease;
+    }
+
+    @media (max-width: 480px) {
+      table {
+        font-size: 0.8rem;
+      }
+
+      table th,
+      table td {
+        padding: 6px 8px;
+        text-align: center;
+        /* rata tengah agar kolom lurus */
+      }
+
+      h1 {
+        font-size: 1.4rem;
+        /* judul lebih kecil agar tidak terpotong */
+        white-space: nowrap;
+      }
+    }
+
+    .card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 28px 60px rgba(31, 41, 55, 0.25);
+    }
+
+    .content {
+      padding: 32px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 2rem;
+      line-height: 1.2;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      background-clip: text;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-align: center;
+    }
+
+    .subtitle {
+      text-align: center;
+      margin-top: 6px;
+      opacity: 0.85;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+      font-size: 0.95rem;
+    }
+
+    table th {
+      background: rgba(255, 255, 255, 0.15);
+      color: var(--text);
+    }
+
+    table td,
+    table th {
+      padding: 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.25);
+    }
+
+    tr:hover {
+      background: rgba(255, 255, 255, 0.08);
+      transition: background .25s ease;
+    }
+
+    .pagination {
+      margin-top: 16px;
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .pagination button {
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      background: rgba(255, 255, 255, 0.25);
+      cursor: pointer;
+      transition: .25s;
+    }
+
+    .pagination button:hover {
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      transform: translateY(-2px);
+      color: #0cffca;
+      border: none;
+    }
+
+
+    #pagerInfo {
+      text-align: center;
+      margin-top: 8px;
+      font-size: 0.85rem;
+      opacity: 0.7;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="grid-bg"></div>
+  <div class="container">
+    <div class="card">
+      <div class="content">
+        <h1>Rekap Absensi</h1>
+        <p class="subtitle">Ringkasan presensi</p>
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:16px 0;">
+          <input id="searchInput" type="search" placeholder="Cari NIS / Nama / Keterangan..."
+            style="padding:8px;border-radius:6px;border:1px solid rgba(255,255,255,0.4);background:rgba(255,255,255,0.25);min-width:220px" />
+          <select id="filterPresensi"
+            style="padding:8px;border-radius:6px;border:1px solid rgba(255,255,255,0.4);background:rgba(255,255,255,0.25);">
+            <option value="">Semua Presensi</option>
+            <option value="DISPENSASI">Dispensasi</option>
+            <option value="Sakit">Sakit</option>
+            <option value="Ijin">Izin</option>
+            <option value="Alpha">Alpha</option>
+          </select>
+        </div>
+
+        <table id="absensiTable">
+          <thead>
+            <tr>
+              <th>No</th>
+              <th>NIS</th>
+              <th>Nama</th>
+              <th>Gender</th>
+              <th>Kelas Singkat</th>
+              <th>Kelas Lengkap</th>
+              <th>Presensi</th>
+              <th>Keterangan</th>
+              <th>Tanggal</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+
+        <div id="pagerInfo"></div>
+        <div class="pagination">
+          <button id="prevPage">Prev</button>
+          <div id="pageButtons"></div>
+          <button id="nextPage">Next</button>
+          <button onclick="location.href='dashboard.html'">← Dashboard</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let absensiData = [];
+    let currentPage = 1;
+    const rowsPerPage = 15;
+
+    function escapeHtml(s) {
+      return String(s || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+    function formatPresensiText(v) {
+      if (!v) return '';
+      const parts = String(v).trim().split(/\s+/);
+      const first = parts[0].toLowerCase();
+      return first.charAt(0).toUpperCase() + first.slice(1);
+    }
+
+    async function loadAbsensi() {
+      const tbody = document.querySelector('#absensiTable tbody');
+      tbody.innerHTML = '<tr><td colspan="9">Memuat data...</td></tr>';
+      try {
+        const res = await fetch('/api/absensi');
+        if (!res.ok) throw new Error('Gagal mengambil data');
+        const data = await res.json();
+        absensiData = Array.isArray(data) ? data : [];
+        currentPage = 1;
+        renderPage(currentPage);
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="9" style="color:#f88">${escapeHtml(err.message || 'Error')}</td></tr>`;
+      }
+    }
+
+    function getFilteredData() {
+      const q = (document.getElementById('searchInput').value || '').toLowerCase().trim();
+      const presensiFilter = (document.getElementById('filterPresensi').value || '').toLowerCase().trim();
+      return absensiData.filter(item => {
+        const hay = `${item.nis || ''} ${item.nama || ''} ${item.keterangan || ''}`.toLowerCase();
+        const matchQ = q === '' || hay.includes(q);
+        const itemPres = String(item.presensi || '').toLowerCase().trim();
+        let matchPres = presensiFilter === '' || itemPres === presensiFilter || itemPres.startsWith(presensiFilter);
+        return matchQ && matchPres;
+      });
+    }
+
+    function renderPage(page) {
+      const tbody = document.querySelector('#absensiTable tbody');
+      const filtered = getFilteredData();
+      const total = filtered.length;
+      const totalPages = Math.max(1, Math.ceil(total / rowsPerPage));
+      if (page < 1) page = 1;
+      if (page > totalPages) page = totalPages;
+      currentPage = page;
+
+      const start = (page - 1) * rowsPerPage;
+      const slice = filtered.slice(start, start + rowsPerPage);
+
+      if (!slice.length) {
+        tbody.innerHTML = '<tr><td colspan="9">Tidak ada data untuk ditampilkan.</td></tr>';
+      } else {
+        tbody.innerHTML = '';
+        slice.forEach((item, idx) => {
+          const nomor = start + idx + 1;
+          const tanggal = item.tanggal
+            ? new Date(item.tanggal).toLocaleDateString('id-ID', {
+              day: 'numeric',
+              month: 'long',
+              year: 'numeric'
+            })
+            : '';
+          const fullPresensi = String(item.presensi || '');
+          const presensiText = /dispensasi/i.test(fullPresensi) ? fullPresensi : formatPresensiText(fullPresensi);
+          tbody.innerHTML += `
+            <tr>
+              <td>${nomor}</td>
+              <td>${escapeHtml(item.nis || '')}</td>
+              <td>${escapeHtml(item.nama || '')}</td>
+              <td>${escapeHtml(item.gender || '')}</td>
+              <td>${escapeHtml(item.kelas_singkat || '')}</td>
+              <td>${escapeHtml(item.kelas_lengkap || '')}</td>
+              <td title="${escapeHtml(item.presensi || '')}">${escapeHtml(presensiText)}</td>
+              <td>${escapeHtml(item.keterangan || '')}</td>
+              <td>${tanggal}</td>
+            </tr>`;
+        });
+      }
+
+      // pager info
+      const pagerInfo = document.getElementById('pagerInfo');
+      pagerInfo.innerText = `Menampilkan ${start + 1}-${Math.min(start + rowsPerPage, total)} dari ${total} baris (Halaman ${currentPage}/${totalPages})`;
+
+      renderPageButtons(totalPages);
+    }
+
+    function renderPageButtons(totalPages) {
+      const container = document.getElementById('pageButtons');
+      container.innerHTML = '';
+      const maxButtons = 7;
+      let start = Math.max(1, currentPage - Math.floor(maxButtons / 2));
+      let end = Math.min(totalPages, start + maxButtons - 1);
+      if (end - start + 1 < maxButtons) start = Math.max(1, end - maxButtons + 1);
+
+      for (let p = start; p <= end; p++) {
+        const b = document.createElement('button');
+        b.textContent = p;
+        b.className = 'px-2 py-1 rounded border';
+        if (p === currentPage) b.classList.add('bg-white/30', 'font-semibold');
+        b.addEventListener('click', () => renderPage(p));
+        container.appendChild(b);
+      }
+
+      document.getElementById('prevPage').disabled = currentPage <= 1;
+      document.getElementById('nextPage').disabled = currentPage >= totalPages;
+    }
+
+    // Events
+    document.getElementById('prevPage').addEventListener('click', () => renderPage(currentPage - 1));
+    document.getElementById('nextPage').addEventListener('click', () => renderPage(currentPage + 1));
+    document.getElementById('searchInput').addEventListener('input', () => { currentPage = 1; renderPage(1); });
+    document.getElementById('filterPresensi').addEventListener('change', () => { currentPage = 1; renderPage(1); });
+
+    // Init
+    loadAbsensi();
+  </script>
+</body>
+
+</html>

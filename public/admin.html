@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Dashboard Admin - Peminjaman Ruangan</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter&display=swap');
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: linear-gradient(135deg, #232526, #1c1c1c);
+      color: #f0f4f8;
+      margin: 0;
+      padding: 30px;
+      min-height: 100vh;
+    }
+
+    h1 {
+      text-align: center;
+      font-weight: 700;
+      font-size: 2rem;
+      margin-bottom: 24px;
+      color: #61dafb;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 20px;
+      font-size: 0.9rem;
+    }
+
+    th,
+    td {
+      padding: 12px 10px;
+      border: 1px solid #444;
+      text-align: left;
+      vertical-align: middle;
+    }
+
+    th {
+      background: #2a2a2a;
+      font-weight: 600;
+      color: #61dafb;
+    }
+
+    tr:nth-child(even) {
+      background: #1e1e1e;
+    }
+
+    a.download-link {
+      color: #61dafb;
+      text-decoration: none;
+      font-weight: 600;
+      transition: color 0.3s ease;
+    }
+
+    a.download-link:hover {
+      color: #21a1f1;
+      text-decoration: underline;
+    }
+
+    button.export-btn {
+      background: #61dafb;
+      border: none;
+      color: #232526;
+      font-weight: 700;
+      padding: 12px 20px;
+      border-radius: 12px;
+      cursor: pointer;
+      font-size: 1rem;
+      transition: background 0.3s ease;
+      margin-bottom: 24px;
+      display: block;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    button.export-btn:hover {
+      background: #21a1f1;
+      color: white;
+    }
+
+    @media (max-width: 768px) {
+      body {
+        padding: 15px;
+      }
+
+      table,
+      thead,
+      tbody,
+      th,
+      td,
+      tr {
+        display: block;
+      }
+
+      thead tr {
+        display: none;
+      }
+
+      tr {
+        margin-bottom: 20px;
+        border: 1px solid #444;
+        border-radius: 8px;
+        padding: 12px;
+      }
+
+      td {
+        padding-left: 50%;
+        position: relative;
+        border: none;
+        border-bottom: 1px solid #444;
+      }
+
+      td::before {
+        position: absolute;
+        top: 12px;
+        left: 12px;
+        width: 45%;
+        padding-right: 10px;
+        white-space: nowrap;
+        font-weight: 700;
+        color: #61dafb;
+      }
+
+      td:nth-of-type(1)::before {
+        content: "ID";
+      }
+
+      td:nth-of-type(2)::before {
+        content: "Nama";
+      }
+
+      td:nth-of-type(3)::before {
+        content: "No WA";
+      }
+
+      td:nth-of-type(4)::before {
+        content: "Kelas";
+      }
+
+      td:nth-of-type(5)::before {
+        content: "Ruang";
+      }
+
+      td:nth-of-type(6)::before {
+        content: "Jam Mulai";
+      }
+
+      td:nth-of-type(7)::before {
+        content: "Jam Selesai";
+      }
+
+      td:nth-of-type(8)::before {
+        content: "Nama Kegiatan";
+      }
+
+      td:nth-of-type(9)::before {
+        content: "Tanggal";
+      }
+
+      td:nth-of-type(10)::before {
+        content: "Peralatan";
+      }
+
+      td:nth-of-type(11)::before {
+        content: "Surat";
+      }
+
+      td:nth-of-type(12)::before {
+        content: "Waktu Pengajuan";
+      }
+
+      td:nth-of-type(13)::before {
+        content: "Status";
+      }
+
+      td:nth-of-type(14)::before {
+        content: "Aksi";
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <h1>Dashboard Admin - Data Peminjaman</h1>
+  <button class="export-btn" id="export-btn">Ekspor ke Excel</button>
+  <table id="data-table">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Nama</th>
+        <th>No WA</th>
+        <th>Kelas</th>
+        <th>Ruang</th>
+        <th>Jam Mulai</th>
+        <th>Jam Selesai</th>
+        <th>Nama Kegiatan</th>
+        <th>Tanggal</th>
+        <th>Peralatan</th>
+        <th>Surat</th>
+        <th>Waktu Pengajuan</th>
+        <th>Status</th>
+        <th>Aksi</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td colspan="14" style="text-align:center">Memuat data...</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <script>
+    function formatDate(isoDate) {
+      const date = new Date(isoDate);
+      const options = { year: 'numeric', month: 'long', day: 'numeric' };
+      return date.toLocaleDateString('id-ID', options);
+    }
+
+    async function fetchData() {
+      try {
+        const response = await fetch('/data');
+        if (!response.ok) throw new Error('Gagal mengambil data');
+        const dataList = await response.json();
+
+        const tbody = document.querySelector('#data-table tbody');
+        tbody.innerHTML = '';
+
+        if (dataList.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="14" style="text-align:center">Belum ada data peminjaman.</td></tr>';
+          return;
+        }
+
+        dataList.forEach(item => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td>${item.id}</td>
+            <td>${item.nama}</td>
+            <td>${item.noWa}</td>
+            <td>${item.kelas}</td>
+            <td>${item.ruang}</td>
+            <td>${item.jamMulai}</td>
+            <td>${item.jamSelesai}</td>
+            <td>${item.namaKegiatan}</td>
+            <td>${formatDate(item.tanggal)}</td> <!-- Gunakan formatDate untuk tanggal -->
+            <td>${item.peralatan}</td>
+            <td><a class="download-link" href="/download/${encodeURIComponent(item.suratFile)}" target="_blank" rel="noopener">Unduh Surat</a></td>
+            <td>${new Date(item.waktuPengajuan).toLocaleString('id-ID')}</td>
+            <td>${item.status}</td> <!-- Tampilkan status -->
+            <td>
+              <button onclick="updateStatus(${item.id}, 'disetujui')">Setujui</button>
+              <button onclick="updateStatus(${item.id}, 'ditolak')">Tolak</button>
+            </td> <!-- Tombol untuk mengubah status -->
+          `;
+          tbody.appendChild(tr);
+        });
+      } catch (err) {
+        const tbody = document.querySelector('#data-table tbody');
+        tbody.innerHTML = `<tr><td colspan="14" style="text-align:center;color:#f44336;">${err.message}</td></tr>`;
+      }
+    }
+
+    async function updateStatus(id, status) {
+      const response = await fetch('/update-status', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ id, status }),
+      });
+
+      if (response.ok) {
+        alert('Status berhasil diperbarui.');
+        fetchData(); // Refresh data
+      } else {
+        alert('Gagal memperbarui status.');
+      }
+    }
+
+    document.getElementById('export-btn').addEventListener('click', () => {
+      window.location.href = '/export';
+    });
+
+    window.addEventListener('load', fetchData);
+  </script>
+</body>
+
+</html>

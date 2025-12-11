@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ASPLIKASKI</title>
+
+  <style>
+    :root {
+      --primary: #2a2d3e;
+      --primary-soft: #7cc6ff55;
+      --card: rgba(255, 255, 255, 0.08);
+      --text: #eaf4ff;
+      --border: rgba(124, 200, 255, 0.6);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: "Poppins", sans-serif;
+    }
+
+    body {
+      background: radial-gradient(circle at bottom, #393a3b, #313f6d, #09101d);
+      min-height: 100vh;
+      color: var(--text);
+      overflow-x: hidden;
+    }
+
+    body::before,
+    body::after {
+      content: "";
+      position: fixed;
+      width: 380px;
+      height: 380px;
+      border-radius: 50%;
+      filter: blur(160px);
+      opacity: 0.25;
+      z-index: -1;
+    }
+
+    body::before {
+      background: #4a90e2;
+      top: -120px;
+      left: -120px;
+      animation: cornerPulse 8s infinite alternate ease;
+    }
+
+    body::after {
+      background: #8e44ad;
+      bottom: -120px;
+      right: -120px;
+      animation: cornerPulse 10s infinite alternate ease;
+    }
+
+    @keyframes cornerPulse {
+      from {
+        opacity: .25;
+        transform: scale(1);
+      }
+
+      to {
+        opacity: .4;
+        transform: scale(1.15);
+      }
+    }
+
+    header {
+      text-align: center;
+      padding: 40px 10px;
+      color: var(--text);
+      text-shadow: 0 0 12px var(--primary-soft);
+    }
+
+    header img.logo {
+      width: 150px;
+      border-radius: 50%;
+      filter: brightness(1.2) drop-shadow(0 0 18px var(--primary-soft));
+      transition: .3s;
+    }
+
+    header img.logo:hover {
+      transform: scale(1.05);
+      filter: brightness(1.4) drop-shadow(0 0 25px var(--border));
+    }
+
+    @media (max-width: 480px) {
+      header img.logo {
+        width: 90px;
+        filter: brightness(1.2) drop-shadow(0 0 15px var(--primary-soft));
+      }
+
+      header h1 {
+        font-size: 22px;
+      }
+
+      .glass-card h3 {
+        font-size: 14px;
+      }
+    }
+
+    header h1 {
+      margin-top: 15px;
+      font-size: 32px;
+      letter-spacing: 1.5px;
+      text-shadow: 0 0 15px var(--primary-soft);
+      white-space: nowrap;
+    }
+
+    @media (max-width: 480px) {
+      header h1 {
+        font-size: 24px;
+      }
+    }
+
+    .container {
+      max-width: 1000px;
+      margin: 50px auto;
+      padding: 0 20px;
+      display: grid;
+      gap: 30px;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      position: relative;
+      z-index: 3;
+    }
+
+    .glass-card {
+      background: var(--card);
+      backdrop-filter: blur(14px);
+      border-radius: 18px;
+      border: 1px solid var(--border);
+      padding: 25px 20px;
+      text-align: center;
+      color: var(--text);
+      position: relative;
+      cursor: pointer;
+      transition: .25s;
+      text-decoration: none;
+    }
+
+    .glass-card:hover {
+      transform: translateY(-6px) scale(1.04);
+      box-shadow: 0 0 25px var(--primary-soft);
+    }
+
+    .icon {
+      margin-bottom: 8px;
+    }
+
+    .glass-card h3 {
+      font-size: 20px;
+      color: var(--text);
+      text-shadow: 0 0 6px var(--primary-soft);
+    }
+
+    footer {
+      text-align: center;
+      padding: 20px;
+      margin-top: 40px;
+      font-size: 13px;
+      opacity: 0.7;
+    }
+
+    #particles-js {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: -2;
+    }
+
+    .popup-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.6);
+      backdrop-filter: blur(6px);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 999;
+    }
+
+    .popup-card {
+      background: rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(124, 200, 255, 0.6);
+      border-radius: 18px;
+      padding: 25px;
+      width: 90%;
+      max-width: 480px;
+      color: #eaf4ff;
+      box-shadow: 0 0 25px rgba(124, 200, 255, 0.3);
+      animation: fadeIn .4s ease;
+    }
+
+    .popup-card h2 {
+      text-align: center;
+      margin-bottom: 15px;
+      text-shadow: 0 0 12px #7cc6ff;
+    }
+
+    .popup-card input,
+    .popup-card textarea {
+      width: 100%;
+      padding: 12px;
+      margin-bottom: 14px;
+      border-radius: 10px;
+      border: none;
+      background: rgba(255, 255, 255, 0.08);
+      color: #eaf4ff;
+    }
+
+    .popup-card button {
+      width: 100%;
+      padding: 12px;
+      border-radius: 12px;
+      font-weight: 600;
+      margin-top: 8px;
+      background: linear-gradient(135deg, #4a90e2, #8e44ad);
+      cursor: pointer;
+      transition: .3s;
+      color: #fff;
+    }
+
+    .popup-card button:hover {
+      transform: scale(1.03);
+      opacity: .9;
+    }
+
+    .close-btn {
+      background: rgba(255, 255, 255, 0.1);
+      color: #eaf4ff;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div id="particles-js"></div>
+  <header>
+    <img src="/img/samapta2.png" class="logo" alt="Logo SMAN 1 PANDAAN" aria-hidden="true">
+    <h1>SMAN 1 PANDAAN</h1>
+  </header>
+
+  <div class="container">
+
+    <!-- Peminjaman Ruangan -->
+    <a href="login.html" class="glass-card">
+      <div class="icon">
+        <!-- Calendar SVG -->
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="url(#grad1)" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="grad1" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#4a90e2" />
+              <stop offset="100%" stop-color="#8e44ad" />
+            </linearGradient>
+          </defs>
+          <path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.1 
+                   0-2 .9-2 2v14c0 1.1.9 2 2 
+                   2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 
+                   16H5V9h14v11z" />
+        </svg>
+      </div>
+      <h3>Peminjaman Ruangan</h3>
+    </a>
+
+    <!-- Rekap Absensi -->
+    <a href="rekap_absensi.html" class="glass-card">
+      <div class="icon">
+        <!-- Chart SVG -->
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="url(#grad2)" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="grad2" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#4a90e2" />
+              <stop offset="100%" stop-color="#8e44ad" />
+            </linearGradient>
+          </defs>
+          <path d="M3 17h2v-7H3v7zm4 
+                   0h2V7H7v10zm4 0h2V4h-2v13zm4 
+                   0h2v-4h-2v4zm4 0h2V9h-2v8z" />
+        </svg>
+      </div>
+      <h3>Rekap Absensi</h3>
+    </a>
+
+    <!-- Prestasi Siswa -->
+    <a href="prestasi_siswa.html" class="glass-card">
+      <div class="icon">
+        <!-- Trophy SVG -->
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="url(#grad3)" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="grad3" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#f1c40f" />
+              <stop offset="100%" stop-color="#e67e22" />
+            </linearGradient>
+          </defs>
+          <path d="M17 3h-2V2h-6v1H7c-1.1 0-2 .9-2 
+                   2v3c0 2.2 1.8 4 4 4h6c2.2 0 4-1.8 
+                   4-4V5c0-1.1-.9-2-2-2zm-5 
+                   14c-2.7 0-5 2.3-5 5h10c0-2.7-2.3-5-5-5z" />
+        </svg>
+      </div>
+      <h3>Prestasi Siswa</h3>
+    </a>
+
+    <!-- Data Siswa -->
+    <a href="datasiswa.html" class="glass-card">
+      <div class="icon">
+        <!-- Student SVG -->
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="url(#grad4)" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="grad4" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#3498db" />
+              <stop offset="100%" stop-color="#9b59b6" />
+            </linearGradient>
+          </defs>
+          <path d="M12 12c2.7 0 5-2.3 5-5s-2.3-5-5-5-5 
+                   2.3-5 5 2.3 5 5 5zm0 2c-3.3 0-10 
+                   1.7-10 5v3h20v-3c0-3.3-6.7-5-10-5z" />
+        </svg>
+      </div>
+      <h3>Data Siswa</h3>
+      <p style="font-size:13px; opacity:.7; margin-top:6px;">masih kosong...</p>
+    </a>
+
+    <!-- Data Alumni -->
+    <a href="alumni.html" class="glass-card">
+      <div class="icon">
+        <!-- Graduation Cap SVG -->
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="url(#grad5)" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="grad5" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#2ecc71" />
+              <stop offset="100%" stop-color="#27ae60" />
+            </linearGradient>
+          </defs>
+          <path d="M12 3L1 9l11 6 9-4.91V17h2V9L12 
+                   3zm0 13l-8-4.36V17l8 4 8-4v-5.36L12 
+                   16z" />
+        </svg>
+      </div>
+      <h3>Data Alumni</h3>
+      <p style="font-size:13px; opacity:.7; margin-top:6px;">masih kosong...</p>
+    </a>
+
+    <!-- Panel Admin -->
+    <a href="login_panel.html" class="glass-card">
+      <div class="icon">
+        <!-- Gear SVG -->
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="url(#grad6)" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="grad6" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#34495e" />
+              <stop offset="100%" stop-color="#2c3e50" />
+            </linearGradient>
+          </defs>
+          <path d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58c.18-.14.23-.41.12-.62l-1.92-3.32c-.11-.21-.36-.3-.58-.22l-2.39.96a7.007 
+                   7.007 0 0 0-1.62-.94l-.36-2.54A.488.488 
+                   0 0 0 14 2h-4c-.24 0-.44.17-.48.41l-.36 
+                   2.54c-.59.23-1.13.54-1.62.94l-2.39-.96c-.22-.09-.47.01-.58.22L2.67 
+                   8.86c-.11.21-.06.48.12.62l2.03 
+                   1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 
+                   1.58c-.18.14-.23.41-.12.62l1.92 
+                   3.32c.11.21.36.3.58.22l2.39-.96c.49.4 
+                   1.03.71 1.62.94l.36 2.54c.04.24.24.41.48.41h4c.24 
+                   0 .44-.17.48-.41l.36-2.54c.59-.23 
+                   1.13-.54 1.62-.94l2.39.96c.22.09.47-.01.58-.22l1.92-3.32c.11-.21.06-.48-.12-.62l-2.03-1.58zM12 
+                   15.5c-1.93 0-3.5-1.57-3.5-3.5s1.57-3.5 
+                   3.5-3.5 3.5 1.57 3.5 3.5-1.57 3.5-3.5 3.5z" />
+        </svg>
+      </div>
+      <h3>Panel Admin</h3>
+    </a>
+
+    <!-- Hubungi Admin -->
+    <a href="#" class="glass-card" onclick="openAdminPopup()">
+      <div class="icon">
+        <!-- Mail SVG -->
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="url(#grad7)" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="grad7" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#4a90e2" />
+              <stop offset="100%" stop-color="#8e44ad" />
+            </linearGradient>
+          </defs>
+          <path d="M20 4H4c-1.1 0-2 .9-2 
+                   2v12c0 1.1.9 2 2 2h16c1.1 
+                   0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 
+                   4-8 5-8-5V6l8 5 8-5v2z" />
+        </svg>
+      </div>
+      <h3>Hubungi Admin</h3>
+      <p style="font-size:13px; opacity:.7; margin-top:6px;">Kendala web, kritik & saran</p>
+    </a>
+  </div>
+  
+  <!-- Pop-up Hubungi Admin -->
+  <div id="adminPopup" class="popup-overlay">
+    <div class="popup-card">
+      <h2>✉️ Hubungi Admin</h2>
+      <form id="contactForm">
+        <label for="nama">Nama</label>
+        <input type="text" id="nama" name="nama" placeholder="Masukkan nama Anda" required>
+
+        <label for="email">Email / No. WA</label>
+        <input type="text" id="email" name="email" placeholder="Masukkan email atau nomor WA" required>
+
+        <label for="pesan">Pesan</label>
+        <textarea id="pesan" name="pesan" rows="4" placeholder="Tuliskan kendala, kritik, atau saran..."
+          required></textarea>
+
+        <button type="submit">Kirim Pesan</button>
+        <button type="button" class="close-btn" onclick="closeAdminPopup()">Tutup</button>
+      </form>
+    </div>
+  </div>
+
+  <footer>
+    &copy;2025 support by bapak'e arek-arek ⚡
+  </footer>
+
+  <!-- Particles.js -->
+  <script src="https://cdn.jsdelivr.net/npm/particles.js"></script>
+  <script>
+    particlesJS("particles-js", {
+      particles: {
+        number: { value: 70 },
+        size: { value: 3 },
+        opacity: { value: 0.25 },
+        color: { value: "#7cc6ff" },
+        line_linked: { enable: true, distance: 140, color: "#7cc6ff", opacity: 0.35 },
+        move: { speed: 0.8 }
+      },
+      interactivity: {
+        events: { onhover: { enable: true, mode: "grab" } },
+        modes: { grab: { distance: 160, line_linked: { opacity: 0.4 } } }
+      }
+    });
+
+    // === Script Pop-up Hubungi Admin ===
+    function openAdminPopup() {
+      document.getElementById('adminPopup').style.display = 'flex';
+    }
+    function closeAdminPopup() {
+      document.getElementById('adminPopup').style.display = 'none';
+    }
+
+    document.getElementById('contactForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const data = {
+        nama: e.target.nama.value,
+        email: e.target.email.value,
+        pesan: e.target.pesan.value
+      };
+      try {
+        const response = await fetch('/api/hubungi-admin', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data)
+        });
+
+        // cek status response
+        if (!response.ok) {
+          throw new Error(`Server error: ${response.status}`);
+        }
+
+        const result = await response.json();
+        alert(result.message || 'Pesan Anda sudah terkirim ✅\nTerima kasih atas masukan Anda!');
+        e.target.reset();
+        closeAdminPopup();
+      } catch (error) {
+        console.error(error);
+        alert('Gagal kirim pesan ❌');
+      }
+    });
+  </script>
+
+</body>
+
+</html>

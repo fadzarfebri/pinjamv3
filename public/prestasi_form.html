@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8" />
+  <title>Input Prestasi Siswa</title>
+  <style>
+    label {
+      display: block;
+      margin-top: 10px;
+    }
+
+    input,
+    select,
+    textarea {
+      width: 300px;
+      padding: 5px;
+    }
+
+    button {
+      margin-top: 15px;
+      padding: 10px 20px;
+    }
+
+    .success-msg {
+      color: green;
+    }
+  </style>
+</head>
+
+<body>
+  <h1>Form Input Prestasi Siswa</h1>
+
+  <form action="/prestasi/submit" method="POST" enctype="multipart/form-data">
+    <label for="kelas">Kelas:</label>
+    <select name="kelas" id="kelas" required>
+      <option value="">--Pilih Kelas--</option>
+      <option value="X">X</option>
+      <option value="XI">XI</option>
+      <option value="XII">XII</option>
+    </select>
+
+    <label for="paralel_kelas">Paralel Kelas:</label>
+    <input type="text" id="paralel_kelas" name="paralel_kelas" placeholder="Misal: A / B / C" />
+
+    <label for="nisn">NISN:</label>
+    <input type="text" id="nisn" name="nisn" required />
+
+    <label for="nama">Nama Siswa:</label>
+    <input type="text" id="nama" name="nama" required />
+
+    <label for="bidang">Bidang Prestasi:</label>
+    <select name="bidang" id="bidang" required>
+      <option value="">--Pilih Bidang--</option>
+      <option value="PMR">PMR</option>
+      <option value="Jumbara PMR">Jumbara PMR</option>
+      <option value="LITERASI">LITERASI</option>
+      <option value="TARI">TARI</option>
+      <option value="Menyanyi Solo">Menyanyi Solo</option>
+      <option value="Komik Digital">Komik Digital</option>
+      <option value="Cipta Puisi">Cipta Puisi</option>
+      <option value="Renang">Renang</option>
+      <option value="Karate">Karate</option>
+      <option value="Drumband">Drumband</option>
+      <option value="Selam">Selam</option>
+      <option value="Bela diri Kempo">Bela diri Kempo</option>
+      <option value="Taekwondo">Taekwondo</option>
+      <option value="Bulu Tangkis">Bulu Tangkis</option>
+      <option value="Vocal Grup">Vocal Grup</option>
+      <option value="Debat bhs. Inggris">Debat bhs. Inggris</option>
+      <option value="Bola Volly">Bola Volly</option>
+      <option value="Robotik">Robotik</option>
+      <option value="Pramuka">Pramuka</option>
+      <option value="Lainnya">Lainnya</option>
+    </select>
+
+    <label for="kejuaraan">Kejuaraan:</label>
+    <input type="text" id="kejuaraan" name="kejuaraan" required />
+
+    <label for="tingkat">Tingkat:</label>
+    <select name="tingkat" id="tingkat" required>
+      <option value="">--Pilih Tingkat--</option>
+      <option value="Kabupaten">Kabupaten</option>
+      <option value="Propinsi">Provinsi</option>
+      <option value="Nasional">Nasional</option>
+      <option value="Internasional">Internasional</option>
+    </select>
+
+    <label for="tahun">Tahun:</label>
+    <input type="number" id="tahun" name="tahun" min="2000" max="2100" required />
+
+    <label for="jenis">Jenis Prestasi:</label>
+    <select name="jenis" id="jenis" required>
+      <option value="">--Pilih Jenis--</option>
+      <option value="Akademik">Akademik</option>
+      <option value="Non Akademik">Non Akademik</option>
+    </select>
+
+    <label for="keterangan">Keterangan:</label>
+    <select name="keterangan" id="keterangan" required>
+      <option value="">--Pilih Keterangan--</option>
+      <option value="Berjenjang">Berjenjang</option>
+      <option value="Tidak Berjenjang">Tidak Berjenjang</option>
+    </select>
+
+    <label for="bukti_piagam">Upload Bukti Piagam (Max 10MB):</label>
+    <input type="file" id="bukti_piagam" name="bukti_piagam" accept=".pdf,.jpg,.jpeg,.png" required />
+
+    <button type="submit">Submit Prestasi</button>
+  </form>
+
+  <script>
+    // Tampilkan pesan sukses jika ada
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.has('success')) {
+      const p = document.createElement('p');
+      p.className = 'success-msg';
+      p.textContent = 'Data prestasi berhasil disimpan!';
+      document.body.insertBefore(p, document.body.firstChild);
+    }
+  </script>
+</body>
+
+</html>

@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>SOP PENGGUNAAN</title>
+  <style>
+    body {
+      font-family: "Segoe UI", Arial, sans-serif;
+      margin: 20px;
+      color: #333;
+      background-color: #fff;
+    }
+    .main-nav {
+      background-color: rgba(56, 67, 104, 0.8);
+      padding: 15px 0;
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      position: relative;
+      z-index: 10;
+    }
+    .main-nav a {
+      color: #f0f4f8;
+      margin: 0 10px;
+      text-decoration: none;
+      font-weight: 600;
+      padding: 8px 15px;
+      border-radius: 5px;
+      transition: all 0.3s ease;
+    }
+    .main-nav a:hover, .main-nav a.active {
+      background-color: rgba(56, 56, 56, 0.7);
+    }
+    h1 {
+      text-align: center;
+      color: #000;
+      border-bottom: 4px solid #ff8800;
+      padding-bottom: 5px;
+      margin-bottom: 20px;
+    }
+    .actions {
+      margin-bottom: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: space-between;
+    }
+    button, a.btn {
+      background-color: #ff8800;
+      color: #fff;
+      border: none;
+      padding: 8px 14px;
+      text-decoration: none;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    footer {
+      text-align: center;
+      padding: 10px;
+      background-color: rgba(56, 67, 104, 0.8);
+      color: white;
+      font-size: 0.8rem;
+    }
+    #version-info {
+      position: fixed;
+      bottom: 10px;
+      right: 10px;
+      background: rgba(0,0,0,0.5);
+      color: white;
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-size: 0.7rem;
+    }
+    button:hover, a.btn:hover {
+      background-color: #e27000;
+    }
+    input[type="text"] {
+      padding: 8px;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+      flex-grow: 1;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+    }
+    th, td {
+      padding: 12px 15px;
+      text-align: left;
+    }
+    thead {
+      background-color: #ff8800;
+      color: #fff;
+    }
+    tbody tr {
+      border-bottom: 1px solid #ddd;
+      transition: background-color 0.3s;
+    }
+    tbody tr:hover {
+      background-color: #f7f7f7;
+    }
+    @media screen and (max-width: 600px) {
+      table, thead, tbody, th, td, tr {
+        display: block;
+      }
+      thead tr {
+        display: none;
+      }
+      tbody tr {
+        margin-bottom: 15px;
+      }
+      tbody td {
+        text-align: right;
+        padding-left: 50%;
+        position: relative;
+      }
+      tbody td::before {
+        content: attr(data-label);
+        position: absolute;
+        left: 15px;
+        width: 45%;
+        text-align: left;
+        font-weight: bold;
+      }
+    }
+    .floating-dashboard {
+        position: fixed;
+        bottom: 20px;
+        left: 20px;
+        background: #4e73df;
+        color: #fff;
+        padding: 10px 15px;
+        border-radius: 30px;
+        text-decoration: none;
+        font-weight: 600;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        transition: background 0.3s, transform 0.3s;
+        z-index: 999;
+    }
+    .floating-dashboard:hover {
+        background: #3753a8;
+        transform: scale(1.05);
+    }
+  </style>
+</head>
+<body>    
+    <nav class="main-nav">
+        <a href="login.html">Home</a>
+        <a href="daftar_ruangan.html" class="active">Daftar Ruangan</a>
+        <a href="sop_penggunaan.html" class="active">SOP Penggunaan</a>
+    </nav>
+<h1>SOP PENGGUNAAN</h1>
+
+<div class="actions">
+  <a href="/login.html" class="btn">⬅ Kembali ke Beranda</a>
+  <input type="text" id="searchInput" placeholder="Cari ruangan...">
+  <button onclick="downloadPDF()">Download PDF</button>
+</div>
+
+<table id="sopTable">
+  <thead>
+    <tr>
+      <th>No</th>
+      <th>Nama Ruang</th>
+      <th>SOP</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td data-label="No">1</td>
+      <td data-label="Nama Ruang">Aula</td>
+      <td data-label="SOP">
+        • Digunakan untuk kegiatan resmi sekolah<br>
+        • Mengajukan peminjaman minimal H-3<br>
+        • Menjaga kebersihan, larangan merusak properti<br>
+        • Pengembalian kunci ke petugas setelah kegiatan selesai
+      </td>
+    </tr>
+    <tr>
+      <td data-label="No">2</td>
+      <td data-label="Nama Ruang">Ruang Koordinasi</td>
+      <td data-label="SOP">
+        • Untuk rapat kecil internal<br>
+        • Maksimal kapasitas sesuai jumlah kursi tersedia<br>
+        • Tidak diperkenankan makan & minum di dalam ruangan<br>
+        • Pastikan kondisi rapi setelah digunakan
+      </td>
+    </tr>
+    <tr>
+      <td data-label="No">3</td>
+      <td data-label="Nama Ruang">Perpustakaan</td>
+      <td data-label="SOP">
+        • Digunakan sebagai ruang baca & literasi<br>
+        • Peminjam wajib menjaga ketenangan<br>
+        • Tidak membawa makanan/minuman<br>
+        • Mengembalikan buku/alat pada tempatnya
+      </td>
+    </tr>
+    <tr>
+      <td data-label="No">4</td>
+      <td data-label="Nama Ruang">Lab Komputer</td>
+      <td data-label="SOP">
+        • Khusus kegiatan pembelajaran & pelatihan IT<br>
+        • Wajib melepas alas kaki dan menjaga kebersihan<br>
+        • Tidak diperbolehkan instalasi software tanpa izin<br>
+        • Menjaga perangkat tetap dalam posisi semula
+      </td>
+    </tr>
+    <tr>
+      <td data-label="No">5</td>
+      <td data-label="Nama Ruang">Ruang Multiguna</td>
+      <td data-label="SOP">
+        • Dapat dipakai untuk berbagai kegiatan sekolah<br>
+        • Pengajuan pemakaian melalui admin minimal H-2<br>
+        • Menjaga kerapian, kebersihan & ketertiban<br>
+        • Mematikan listrik sebelum meninggalkan ruangan
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<script>
+  // Search/filter
+  const searchInput = document.getElementById('searchInput');
+  searchInput.addEventListener('keyup', searchTable);
+
+  function searchTable() {
+    const filter = searchInput.value.toUpperCase();
+    const rows = document.querySelectorAll("#sopTable tbody tr");
+
+    rows.forEach(row => {
+      const cell = row.querySelectorAll("td")[1];
+      if (cell) {
+        const txtValue = cell.textContent || cell.innerText;
+        row.style.display = txtValue.toUpperCase().indexOf(filter) > -1 ? "" : "none";
+      }
+    });
+  }
+
+  // Download PDF (simple print-to-PDF)
+  function downloadPDF(){
+    window.print();
+  }
+</script>
+    <a href="dashboard.html" class="floating-dashboard">← Dashboard</a>
+</body>
+</html>

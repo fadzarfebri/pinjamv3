@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Peminjaman Ruangan — SMANDA</title>
+  <style>
+    :root {
+      --bg1: #a0c4ff;
+      --bg2: #bde0fe;
+      --bg3: #ffc6ff;
+      --card: rgba(255, 255, 255, 0.25);
+      --border: rgba(255, 255, 255, 0.35);
+      --text: #1f2937;
+      --accent: #6366f1;
+      --accent2: #22c55e;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: linear-gradient(135deg, var(--bg1), var(--bg2) 50%, var(--bg3));
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    .card {
+      animation: fadeInUp 1s ease;
+    }
+
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Indikator update */
+    #lastUpdate {
+      text-align: center;
+      margin-top: 12px;
+      font-size: .85rem;
+      opacity: .7;
+    }
+
+    /* Ripple effect untuk tombol */
+    button,
+    .btn {
+      position: relative;
+      overflow: hidden;
+    }
+
+    button::after,
+    .btn::after {
+      content: "";
+      position: absolute;
+      border-radius: 50%;
+      transform: scale(0);
+      width: 100px;
+      height: 100px;
+      opacity: 0.6;
+      background: rgba(255, 255, 255, 0.7);
+      pointer-events: none;
+    }
+
+    button:active::after,
+    .btn:active::after {
+      left: var(--x, 50%);
+      top: var(--y, 50%);
+      transform: translate(-50%, -50%) scale(1);
+      animation: ripple .6s linear;
+    }
+
+    @keyframes ripple {
+      to {
+        transform: translate(-50%, -50%) scale(4);
+        opacity: 0;
+      }
+    }
+
+    .grid-bg {
+      position: fixed;
+      inset: 0;
+      background-image:
+        radial-gradient(rgba(255, 255, 255, 0.18) 1px, transparent 1px),
+        radial-gradient(rgba(255, 255, 255, 0.12) 1px, transparent 1px);
+      background-size: 20px 20px, 40px 40px;
+      background-position: 0 0, 10px 10px;
+      pointer-events: none;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: auto;
+      padding: 32px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      backdrop-filter: blur(14px) saturate(110%);
+      -webkit-backdrop-filter: blur(14px) saturate(110%);
+      box-shadow: 0 12px 30px rgba(31, 41, 55, 0.18),
+        inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      padding: 28px;
+      animation: fadeInUp 0.8s ease;
+      transition: 3s;
+    }
+
+    .card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 16px 36px rgba(31, 41, 55, 0.25),
+    }
+
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 2rem;
+      margin-bottom: 8px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      background-clip: text;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 0 12px rgba(99, 102, 241, 0.6);
+      white-space: nowrap;
+      /* cegah teks terpotong */
+      overflow: hidden;
+      /* pastikan tidak keluar layar */
+    }
+
+    @media (max-width: 480px) {
+      h1 {
+        font-size: 1rem;
+        /* perkecil agar muat di layar HP */
+        letter-spacing: 0.8px;
+        /* rapatkan sedikit */
+      }
+    }
+
+    .subtitle {
+      text-align: center;
+      opacity: .85;
+      margin-bottom: 24px;
+    }
+
+    input,
+    button {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      margin-bottom: 16px;
+      font-size: 1rem;
+      background: rgba(255, 255, 255, 0.45);
+      backdrop-filter: blur(8px);
+      color: var(--text);
+    }
+
+    button {
+      font-weight: 600;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: #fff;
+      border: none;
+      cursor: pointer;
+      transition: .3s;
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+      opacity: .9;
+    }
+
+    #dropdownNama {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      background: rgba(255, 255, 255, 0.95);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      max-height: 150px;
+      overflow-y: auto;
+      margin: bottom 12px;
+      display: none;
+      z-index: 1000;
+    }
+
+    #dropdownNama div {
+      padding: 5px;
+      cursor: pointer;
+    }
+
+    #dropdownNama div:hover {
+      background: rgba(99, 102, 241, 0.15);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+      background: rgba(255, 255, 255, 0.25);
+      backdrop-filter: blur(10px);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    th,
+    td {
+      padding: 12px 16px;
+      text-align: left;
+    }
+
+    th {
+      background: rgba(255, 255, 255, 0.35);
+      font-weight: 600;
+    }
+
+    tr:nth-child(even) {
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    tr {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+
+    tr.show {
+      animation: fadeInRow .6s forwards;
+    }
+
+    @keyframes fadeInRow {
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .actions {
+      margin-top: 24px;
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    .btn {
+      padding: 10px 16px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.35);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      text-decoration: none;
+      color: var(--text);
+      font-weight: 600;
+      transition: .3s;
+    }
+
+    .btn:hover {
+      background: rgba(255, 255, 255, 0.55);
+      transform: translateY(-2px);
+    }
+
+    .btn.primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: #fff;
+      border: none;
+    }
+
+    .toast {
+      position: fixed;
+      top: -80px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 14px 20px;
+      background: #a6c1ee;
+      border-left: 4px solid #fbc2eb;
+      border-radius: 10px;
+      color: #1a1a1a;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: .5s;
+      z-index: 9999;
+    }
+
+    .toast.show {
+      top: 20px;
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .loading-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(255, 255, 255, 0.6);
+      backdrop-filter: blur(5px);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: .5s;
+      z-index: 9998;
+    }
+
+    .loading-overlay.show {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .spinner {
+      border: 4px solid rgba(255, 255, 255, 0.4);
+      border-top-color: #fbc2eb;
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    footer {
+      text-align: center;
+      padding: 16px;
+      font-size: .9rem;
+      opacity: .7;
+    }
+
+    @media (max-width: 480px) {
+      .container {
+        padding: 16px;
+      }
+    }
+
+    h1 {
+      font-size: 1.5rem;
+    }
+
+    input,
+    button {
+      font-size: .9rem;
+      padding: 10px 12px;
+    }
+
+    th,
+    td {
+      padding: 6px 8px;
+      font-size: .8rem;
+    }
+
+    h2 {
+      font-size: 1.2rem;
+    }
+
+    @media (max-width: 480px) {
+      table {
+        font-size: 0.8rem;
+        /* teks lebih kecil */
+        table-layout: fixed;
+        /* paksa kolom rata */
+      }
+
+      th,
+      td {
+        padding: 6px 8px;
+        /* rapatkan padding */
+        word-wrap: break-word;
+        /* pecah kata panjang */
+        text-align: center;
+        /* rata tengah agar lurus */
+      }
+
+      th {
+        font-size: 0.85rem;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="grid-bg" aria-hidden="true"></div>
+
+  <main class="container">
+    <section class="card">
+      <h1>Peminjaman Ruangan</h1>
+      <p class="subtitle">Tertib – Transparan – Real-time</p>
+
+      <!-- Form Peminjaman -->
+      <form id="login-form">
+        <div style="position:relative;width:100%;margin-bottom:16px;">
+          <input type="text" id="nama" placeholder="Masukkan nama Anda" />
+          <div id="dropdownNama"></div>
+        </div>
+        <button type="submit" style="margin-top: 25px;">Masuk</button>
+      </form>
+
+      <!-- Daftar Ruangan -->
+      <h2 style="text-align:center;margin-top:20px;">Ruang Terpakai Hari Ini</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Ruang</th>
+            <th>Tanggal</th>
+            <th>Jam</th>
+            <th>Peminjam</th>
+          </tr>
+        </thead>
+        <tbody id="ruang-list">
+          <tr>
+            <td colspan="4">Memuat data...</td>
+          </tr>
+        </tbody>
+      </table>
+      <div id="lastUpdate">Terakhir diperbarui: -</div>
+
+
+      <!-- Actions -->
+      <div class="actions">
+        <a href="dashboard.html" class="btn primary">← Dashboard</a>
+        <a href="#" class="btn" onclick="location.reload()">Muat Ulang</a>
+      </div>
+    </section>
+    <footer>© 2025 — pebbb</footer>
+  </main>
+
+  <div id="toast" class="toast"></div>
+  <div id="loading" class="loading-overlay">
+    <div class="spinner"></div>
+  </div>
+
+  <script>
+    function toast(msg) {
+      const t = document.getElementById('toast');
+      t.innerText = msg; t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2600);
+    }
+
+    function escapeHtml(s) {
+      return String(s || '').replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    // === Autocomplete Nama ===
+    document.getElementById('nama').addEventListener('input', async e => {
+      const q = e.target.value.trim();
+      const dropdown = document.getElementById('dropdownNama');
+      if (!q) { dropdown.style.display = 'none'; return; }
+      try {
+        const res = await fetch(`/api/siswa/search?q=${encodeURIComponent(q)}`);
+        if (!res.ok) throw new Error();
+        const rows = await res.json();
+        if (rows.length === 0) {
+          dropdown.innerHTML = '<div style="padding:8px;">Tidak ditemukan</div>';
+        } else {
+          dropdown.innerHTML = rows.map(r =>
+            `<div style="padding:8px;cursor:pointer;" 
+                        onclick="selectNama('${escapeHtml(r.nama)}')">
+                    ${escapeHtml(r.nama)} (${escapeHtml(r.kelas)})
+                  </div>`).join('');
+        }
+        dropdown.style.display = 'block';
+      } catch (err) { dropdown.style.display = 'none'; }
+    });
+
+    function selectNama(nama) {
+      document.getElementById('nama').value = nama;
+      document.getElementById('dropdownNama').style.display = 'none';
+    }
+
+    // === Logika Login ===
+    document.getElementById('login-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const namaInput = document.getElementById('nama');
+      const nama = namaInput.value.trim();
+      if (nama === '') {
+        toast('Nama peminjam tidak boleh kosong!');
+        namaInput.focus();
+        return;
+      }
+      sessionStorage.setItem('peminjamNama', nama);
+      try {
+        const response = await fetch(`/api/siswa/search?q=${encodeURIComponent(nama)}`);
+        if (response.ok) {
+          const siswaData = await response.json();
+          if (siswaData.length > 0) {
+            sessionStorage.setItem('peminjamData', JSON.stringify(siswaData[0]));
+          }
+        }
+      } catch (error) {
+        console.log('Tidak bisa ambil data siswa lengkap');
+      }
+      toast(`Selamat datang, ${nama} ✅`);
+      const loading = document.getElementById('loading');
+      loading.classList.add('show');
+      setTimeout(() => { window.location.href = 'siswa.html'; }, 2000);
+    });
+
+    // === Load Ruangan Terpakai dengan animasi fade-in ===
+    async function loadRuangTerpakai() {
+      const list = document.getElementById('ruang-list');
+      list.innerHTML = '<tr><td colspan="4">Memuat data...</td></tr>';
+      try {
+        const res = await fetch('/api/ruang-terpakai');
+        if (!res.ok) throw new Error();
+        const rows = await res.json();
+        if (!Array.isArray(rows) || rows.length === 0) {
+          list.innerHTML = '<tr><td colspan="4">Tidak ada peminjaman ruangan</td></tr>'; return;
+        }
+        function relativeLabel(dateStr) {
+          if (!dateStr) return '';
+          const d = new Date(dateStr); if (isNaN(d)) return d.toLocaleString();
+          const today = new Date(); today.setHours(0, 0, 0, 0);
+          const dd = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+          const diff = Math.round((dd - today) / (1000 * 60 * 60 * 24));
+          if (diff === 0) return 'Hari ini'; if (diff === 1) return 'Besok';
+          return d.toLocaleDateString();
+        }
+        list.innerHTML = rows.map(r => `
+                <tr>
+                  <td>${escapeHtml(r.ruang)}</td>
+                  <td>${escapeHtml(relativeLabel(r.tanggal))}</td>
+                  <td>${escapeHtml(r.jamMulai)} - ${escapeHtml(r.jamSelesai)}</td>
+                  <td>${r.nama ? escapeHtml(r.nama) : '-'}</td>
+                </tr>`).join('');
+        // Tambahkan kelas show dengan delay untuk animasi fade-in
+        const trs = list.querySelectorAll('tr');
+        trs.forEach((tr, i) => {
+          setTimeout(() => tr.classList.add('show'), i * 150);
+        });
+      } catch (err) {
+        list.innerHTML = '<tr><td colspan="4" style="color:red">Gagal memuat data ruang.</td></tr>';
+      }
+    }
+
+    // Indikator waktu update
+    function updateLastUpdate() {
+      const now = new Date();
+      const label = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      document.getElementById('lastUpdate').innerText = `Terakhir diperbarui: ${label}`;
+    }
+
+    // Load data ruangan + update indikator
+    async function loadRuangTerpakai() {
+      const list = document.getElementById('ruang-list');
+      list.innerHTML = '<tr><td colspan="4">Memuat data...</td></tr>';
+      try {
+        const res = await fetch('/api/ruang-terpakai');
+        if (!res.ok) throw new Error();
+        const rows = await res.json();
+        if (!Array.isArray(rows) || rows.length === 0) {
+          list.innerHTML = '<tr><td colspan="4">Tidak ada peminjaman ruangan</td></tr>';
+          updateLastUpdate(); return;
+        }
+        list.innerHTML = rows.map(r => `
+            <tr>
+              <td>${escapeHtml(r.ruang)}</td>
+              <td>${escapeHtml(r.tanggal)}</td>
+              <td>${escapeHtml(r.jamMulai)} - ${escapeHtml(r.jamSelesai)}</td>
+              <td>${r.nama ? escapeHtml(r.nama) : '-'}</td>
+            </tr>`).join('');
+        const trs = list.querySelectorAll('tr');
+        trs.forEach((tr, i) => { setTimeout(() => tr.classList.add('show'), i * 150); });
+        updateLastUpdate();
+      } catch (err) {
+        list.innerHTML = '<tr><td colspan="4" style="color:red">Gagal memuat data ruang.</td></tr>';
+        updateLastUpdate();
+      }
+    }
+
+    // Auto-refresh tiap 5 menit
+    setInterval(loadRuangTerpakai, 5 * 60 * 1000);
+
+    // Ripple effect posisi klik
+    document.querySelectorAll('button, .btn').forEach(btn => {
+      btn.addEventListener('click', function (e) {
+        const rect = this.getBoundingClientRect();
+        this.style.setProperty('--x', `${e.clientX - rect.left}px`);
+        this.style.setProperty('--y', `${e.clientY - rect.top}px`);
+      });
+    });
+
+    // Jalankan load saat halaman dibuka
+    loadRuangTerpakai();
+  </script>
+</body>
+
+</html>

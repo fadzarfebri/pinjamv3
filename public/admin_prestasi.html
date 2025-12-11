@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8" />
+  <title>Admin - Daftar Prestasi Siswa</title>
+  <style>
+    table {
+      border-collapse: collapse;
+      width: 100%;
+    }
+
+    th,
+    td {
+      border: 1px solid #ddd;
+      padding: 8px;
+    }
+
+    th {
+      background-color: #f2f2f2;
+    }
+
+    a.download-link {
+      color: blue;
+      text-decoration: underline;
+    }
+
+    label {
+      margin-right: 10px;
+    }
+
+    select {
+      margin-right: 20px;
+    }
+  </style>
+</head>
+
+<body>
+  <h1>Daftar Prestasi Siswa (Admin)</h1>
+
+  <div>
+    <label for="filterKelas">Kelas:</label>
+    <select id="filterKelas">
+      <option value="">Semua</option>
+      <option value="X">X</option>
+      <option value="XI">XI</option>
+      <option value="XII">XII</option>
+    </select>
+
+    <label for="filterBidang">Bidang:</label>
+    <select id="filterBidang">
+      <option value="">Semua</option>
+      <option value="PMR">PMR</option>
+      <option value="Jumbara PMR">Jumbara PMR</option>
+      <option value="LITERASI">LITERASI</option>
+      <option value="TARI">TARI</option>
+      <option value="Menyanyi Solo">Menyanyi Solo</option>
+      <option value="Komik Digital">Komik Digital</option>
+      <option value="Cipta Puisi">Cipta Puisi</option>
+      <option value="Renang">Renang</option>
+      <option value="Karate">Karate</option>
+      <option value="Drumband">Drumband</option>
+      <option value="Selam">Selam</option>
+      <option value="Bela diri Kempo">Bela diri Kempo</option>
+      <option value="Taekwondo">Taekwondo</option>
+      <option value="Bulu Tangkis">Bulu Tangkis</option>
+      <option value="Vocal Grup">Vocal Grup</option>
+      <option value="Debat bhs. Inggris">Debat bhs. Inggris</option>
+      <option value="Bola Volly">Bola Volly</option>
+      <option value="Robotik">Robotik</option>
+      <option value="Pramuka">Pramuka</option>
+    </select>
+
+    <label for="filterTahun">Tahun:</label>
+    <select id="filterTahun">
+      <option value="">Semua</option>
+      <!-- Tahun akan diisi otomatis -->
+    </select>
+
+    <button onclick="loadPrestasi()">Filter</button>
+  </div>
+
+  <br />
+
+  <table id="prestasiTable">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Kelas</th>
+        <th>Paralel Kelas</th>
+        <th>NISN</th>
+        <th>Nama</th>
+        <th>Bidang</th>
+        <th>Kejuaraan</th>
+        <th>Tingkat</th>
+        <th>Tahun</th>
+        <th>Jenis</th>
+        <th>Keterangan</th>
+        <th>Bukti Piagam</th>
+      </tr>
+    </thead>
+    <tbody>
+      <!-- Data akan diisi dengan JS -->
+    </tbody>
+  </table>
+
+  <script>
+    let allData = [];
+
+    async function loadPrestasi() {
+      try {
+        if (allData.length === 0) {
+          const res = await fetch('/prestasi/data');
+          allData = await res.json();
+
+          // Isi dropdown tahun
+          const tahunSet = new Set(allData.map(item => item.tahun).filter(Boolean));
+          const filterTahun = document.getElementById('filterTahun');
+          tahunSet.forEach(tahun => {
+            const option = document.createElement('option');
+            option.value = tahun;
+            option.textContent = tahun;
+            filterTahun.appendChild(option);
+          });
+        }
+
+        const kelasFilter = document.getElementById('filterKelas').value;
+        const bidangFilter = document.getElementById('filterBidang').value;
+        const tahunFilter = document.getElementById('filterTahun').value;
+
+        let filteredData = allData;
+
+        if (kelasFilter) filteredData = filteredData.filter(item => item.kelas === kelasFilter);
+        if (bidangFilter) filteredData = filteredData.filter(item => item.bidang === bidangFilter);
+        if (tahunFilter) filteredData = filteredData.filter(item => String(item.tahun) === tahunFilter);
+
+        const tbody = document.querySelector('#prestasiTable tbody');
+        tbody.innerHTML = '';
+
+        filteredData.forEach(item => {
+          const tr = document.createElement('tr');
+
+          tr.innerHTML = `
+            <td>${item.id}</td>
+            <td>${item.kelas}</td>
+            <td>${item.paralel_kelas || ''}</td>
+            <td>${item.nisn}</td>
+            <td>${item.nama}</td>
+            <td>${item.bidang}</td>
+            <td>${item.kejuaraan}</td>
+            <td>${item.tingkat}</td>
+            <td>${item.tahun}</td>
+            <td>${item.jenis}</td>
+            <td>${item.keterangan}</td>
+            <td>
+              ${item.bukti_piagam
+              ? `<a href="/uploads/${encodeURIComponent(item.bukti_piagam)}" target="_blank" class="download-link">Download</a>`
+              : 'Tidak ada file'}
+            </td>
+          `;
+
+          tbody.appendChild(tr);
+        });
+      } catch (error) {
+        alert('Gagal mengambil data prestasi.');
+        console.error(error);
+      }
+    }
+
+    window.onload = loadPrestasi;
+  </script>
+</body>
+
+</html>

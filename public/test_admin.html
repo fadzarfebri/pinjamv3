@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Admin Panel</title>
+  <!-- Vue 3 -->
+  <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+  <!-- Axios -->
+  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+  <!-- TailwindCSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    /* Efek kartu kaca transparan dengan gradien pastel */
+    .card-glass {
+      border-radius: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
+      padding: 20px;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      color: #333;
+    }
+    .card-glass:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 8px 40px rgba(0, 0, 0, 0.15);
+    }
+    .pastel-blue {
+      background: linear-gradient(135deg, rgba(173,216,230,0.4), rgba(224,255,255,0.4));
+    }
+    .pastel-pink {
+      background: linear-gradient(135deg, rgba(255,182,193,0.4), rgba(255,228,225,0.4));
+    }
+    .pastel-green {
+      background: linear-gradient(135deg, rgba(152,251,152,0.4), rgba(240,255,240,0.4));
+    }
+    .pastel-yellow {
+      background: linear-gradient(135deg, rgba(255,255,224,0.4), rgba(255,250,205,0.4));
+    }
+  </style>
+</head>
+<body class="bg-gray-100 text-gray-900">
+  <div id="app" class="min-h-screen flex flex-col">
+    <!-- Header -->
+    <header class="bg-indigo-600 text-white p-4 flex justify-between items-center">
+      <h1 class="text-xl font-bold">📌 Panel Admin</h1>
+      <a href="/admin/logout" class="bg-red-500 hover:bg-red-600 px-3 py-1 rounded">Logout</a>
+    </header>
+
+    <!-- Navigation -->
+    <nav class="bg-white shadow flex space-x-4 p-3">
+      <button @click="activeTab='dashboard'" :class="tabClass('dashboard')">Dashboard</button>
+      <button @click="activeTab='peminjaman'" :class="tabClass('peminjaman')">Peminjaman</button>
+      <button @click="activeTab='prestasi'" :class="tabClass('prestasi')">Prestasi</button>
+      <button @click="activeTab='siswa'" :class="tabClass('siswa')">Siswa</button>
+      <button @click="activeTab='absensi'" :class="tabClass('absensi')">Absensi</button>
+      <button @click="exportExcel" class="bg-green-500 hover:bg-green-600 text-white px-3 py-1 rounded">Export Excel</button>
+    </nav>
+
+    <!-- Content -->
+    <main class="flex-1 p-6">
+      <!-- Dashboard -->
+      <section v-if="activeTab==='dashboard'">
+        <h2 class="text-2xl font-semibold mb-6">📊 Dashboard Ringkasan</h2>
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
+          <div class="card-glass pastel-blue text-center">
+            <h3 class="text-lg font-bold">Total Peminjaman</h3>
+            <p class="text-3xl text-indigo-600">{{ peminjaman.length }}</p>
+          </div>
+          <div class="card-glass pastel-pink text-center">
+            <h3 class="text-lg font-bold">Total Prestasi</h3>
+            <p class="text-3xl text-green-600">{{ prestasi.length }}</p>
+          </div>
+          <div class="card-glass pastel-green text-center">
+            <h3 class="text-lg font-bold">Total Siswa</h3>
+            <p class="text-3xl text-blue-600">{{ totalSiswa }}</p>
+          </div>
+          <div class="card-glass pastel-yellow text-center">
+            <h3 class="text-lg font-bold">Absensi Terbaru</h3>
+            <p class="text-sm text-gray-700" v-if="absensi.length>0">
+              {{ absensi[0].nama }} - {{ absensi[0].tanggal }} ({{ absensi[0].status }})
+            </p>
+            <p v-else class="text-sm text-gray-500">Belum ada data</p>
+          </div>
+        </div>
+
+        <!-- Grafik -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div class="card-glass pastel-blue">
+            <h3 class="text-lg font-bold mb-2">Distribusi Status Siswa</h3>
+            <canvas id="chartSiswa"></canvas>
+          </div>
+          <div class="card-glass pastel-pink">
+            <h3 class="text-lg font-bold mb-2">Prestasi per Tahun</h3>
+            <canvas id="chartPrestasi"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- Peminjaman -->
+      <section v-if="activeTab==='peminjaman'">
+        <h2 class="text-2xl font-semibold mb-4">Data Peminjaman</h2>
+        <table class="min-w-full bg-white shadow rounded">
+          <thead>
+            <tr class="bg-indigo-100">
+              <th class="px-4 py-2">Nama</th>
+              <th class="px-4 py-2">Kegiatan</th>
+              <th class="px-4 py-2">Ruang</th>
+              <th class="px-4 py-2">Tanggal</th>
+              <th class="px-4 py-2">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="row in peminjaman" :key="row.id" class="border-b hover:bg-gray-50">
+              <td class="px-4 py-2">{{ row.nama }}</td>
+              <td class="px-4 py-2">{{ row.namaKegiatan }}</td>
+              <td class="px-4 py-2">{{ row.ruang }}</td>
+              <td class="px-4 py-2">{{ row.tanggal }}</td>
+              <td class="px-4 py-2">{{ row.status }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <!-- Prestasi -->
+      <section v-if="activeTab==='prestasi'">
+        <h2 class="text-2xl font-semibold mb-4">Data Prestasi</h2>
+        <table class="min-w-full bg-white shadow rounded">
+          <thead>
+            <tr class="bg-indigo-100">
+              <th class="px-4 py-2">Nama</th>
+              <th class="px-4 py-2">Bidang</th>
+              <th class="px-4 py-2">Kejuaraan</th>
+              <th class="px-4 py-2">Tingkat</th>
+              <th class="px-4 py-2">Tahun</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="row in prestasi" :key="row.id" class="border-b hover:bg-gray-50">
+              <td class="px-4 py-2">{{ row.nama }}</td>
+              <td class="px-4 py-2">{{ row.bidang }}</td>
+              <td class="px-4 py-2">{{ row.kejuaraan }}</td>
+              <td class="px-4 py-2">{{ row.tingkat }}</td>
+              <td class="px-4 py-2">{{ row.tahun }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <!-- Siswa -->
+      <section v-if="activeTab==='siswa'">
+        <h2 class="text-2xl font-semibold mb-4">Data Siswa</h2>
+        <table class="min-w-full bg-white shadow rounded">
+          <thead>
+            <tr class="bg-indigo-100">
+              <th class="px-4 py-2">NISN</th>
+              <th class="px-4 py-2">Nama</th>
+              <th class="px-4 py-2">Kelas</th>
+              <th class="px-4 py-2">Status</th>
+          <tbody>
+            <tr v-for="row in siswa" :key="row.id" class="border-b hover:bg-gray-50">
+              <td class="px-4 py-2">{{ row.nisn }}</td>
+              <td class="px-4 py-2">{{ row.nama }}</td>
+              <td class="px-4 py-2">{{ row.kelas }}</td>
+              <td class="px-4 py-2">{{ row.status }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <!-- Absensi -->
+      <section v-if="activeTab==='absensi'">
+        <h2 class="text-2xl font-semibold mb-4">Data Absensi</h2>
+        <table class="min-w-full bg-white shadow rounded">
+          <thead>
+            <tr class="bg-indigo-100">
+              <th class="px-4 py-2">Nama</th>
+              <th class="px-4 py-2">Tanggal</th>
+              <th class="px-4 py-2">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="row in absensi" :key="row.id" class="border-b hover:bg-gray-50">
+              <td class="px-4 py-2">{{ row.nama }}</td>
+              <td class="px-4 py-2">{{ row.tanggal }}</td>
+              <td class="px-4 py-2">{{ row.status }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+    </main>
+  </div>
+
+  <!-- Vue Script -->
+  <script>
+    const { createApp } = Vue;
+    createApp({
+      data() {
+        return {
+          activeTab: 'dashboard',
+          peminjaman: [],
+          prestasi: [],
+          siswa: [],
+          absensi: [],
+          totalSiswa: 0
+        };
+      },
+      mounted() {
+        this.loadPeminjaman();
+        this.loadPrestasi();
+        this.loadSiswa();
+        this.loadAbsensi();
+        this.loadTotalSiswa();
+      },
+      methods: {
+        async loadPeminjaman() {
+          try {
+            const res = await axios.get('/data');
+            this.peminjaman = res.data;
+          } catch (err) { console.error('Gagal ambil peminjaman', err); }
+        },
+        async loadPrestasi() {
+          try {
+            const res = await axios.get('/prestasi/data');
+            this.prestasi = res.data;
+            this.renderPrestasiChart();
+          } catch (err) { console.error('Gagal ambil prestasi', err); }
+        },
+        async loadSiswa() {
+          try {
+            const res = await axios.get('/siswa/data');
+            this.siswa = res.data;
+            this.renderSiswaChart();
+          } catch (err) { console.error('Gagal ambil siswa', err); }
+        },
+        async loadAbsensi() {
+          try {
+            const res = await axios.get('/api/absensi');
+            this.absensi = res.data;
+          } catch (err) { console.error('Gagal ambil absensi', err); }
+        },
+        async loadTotalSiswa() {
+          try {
+            const res = await axios.get('/api/total-siswa');
+            this.totalSiswa = res.data.totalSiswa;
+          } catch (err) { console.error('Gagal ambil total siswa', err); }
+        },
+        exportExcel() {
+          window.open('/export', '_blank');
+        },
+        tabClass(tab) {
+          return this.activeTab === tab 
+            ? "bg-indigo-600 text-white px-3 py-1 rounded" 
+            : "bg-gray-200 text-gray-800 px-3 py-1 rounded hover:bg-gray-300";
+        },
+        renderSiswaChart() {
+          const aktif = this.siswa.filter(s => s.status === 'Aktif').length;
+          const nonaktif = this.siswa.filter(s => s.status !== 'Aktif').length;
+          new Chart(document.getElementById('chartSiswa'), {
+            type: 'doughnut',
+            data: {
+              labels: ['Aktif', 'Nonaktif'],
+              datasets: [{
+                data: [aktif, nonaktif],
+                backgroundColor: ['#4f46e5', '#f87171']
+              }]
+            }
+          });
+        },
+        renderPrestasiChart() {
+          const tahunMap = {};
+          this.prestasi.forEach(p => {
+            tahunMap[p.tahun] = (tahunMap[p.tahun] || 0) + 1;
+          });
+          new Chart(document.getElementById('chartPrestasi'), {
+            type: 'bar',
+            data: {
+              labels: Object.keys(tahunMap),
+              datasets: [{
+                label: 'Jumlah Prestasi',
+                data: Object.values(tahunMap),
+                backgroundColor: '#10b981'
+              }]
+            }
+          });
+        }
+      }
+    }).mount('#app');
+  </script>
+</body>
+</html>

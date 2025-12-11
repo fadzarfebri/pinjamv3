@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Form Peminjaman Ruangan - Siswa</title>
+  <style>
+    :root {
+      --bg1: #a0c4ff;
+      --bg2: #bde0fe;
+      --bg3: #ffc6ff;
+      --card: rgba(255, 255, 255, 0.25);
+      --border: rgba(255, 255, 255, 0.35);
+      --text: #1f2937;
+      --accent: #6366f1;
+      --accent2: #22c55e;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: linear-gradient(135deg, var(--bg1), var(--bg2) 50%, var(--bg3));
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      color: var(--text);
+    }
+
+    .container {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      backdrop-filter: blur(14px) saturate(110%);
+      -webkit-backdrop-filter: blur(14px) saturate(110%);
+      box-shadow: 0 12px 30px rgba(31, 41, 55, 0.18),
+        inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      padding: 32px 40px;
+      max-width: 640px;
+      width: 100%;
+      animation: fadeIn 0.9s ease;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 2rem;
+      margin-bottom: 24px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      background-clip: text;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      font-weight: 700;
+    }
+
+    label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    input,
+    select,
+    textarea {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      margin-bottom: 20px;
+      font-size: 1rem;
+      background: rgba(255, 255, 255, 0.45);
+      backdrop-filter: blur(8px);
+      color: var(--text);
+      transition: .3s;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      background: rgba(255, 255, 255, 0.65);
+    }
+
+    .note {
+      font-size: 0.85rem;
+      color: #555;
+      margin-top: -12px;
+      margin-bottom: 20px;
+    }
+
+    .time-row {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    .time-group {
+      flex: 1 1 45%;
+      display: flex;
+      flex-direction: column;
+    }
+
+    button {
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border: none;
+      color: #fff;
+      font-weight: 700;
+      padding: 14px 0;
+      border-radius: 12px;
+      font-size: 1.1rem;
+      cursor: pointer;
+      transition: .3s;
+      width: 100%;
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+      opacity: .9;
+    }
+
+    .actions {
+      margin-top: 20px;
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    .btn {
+      padding: 10px 16px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.35);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      text-decoration: none;
+      color: var(--text);
+      font-weight: 600;
+      transition: .3s;
+    }
+
+    .btn:hover {
+      background: rgba(255, 255, 255, 0.55);
+      transform: translateY(-2px);
+    }
+
+    .btn.primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: #fff;
+      border: none;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: -80px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 14px 20px;
+      background: #a6c1ee;
+      border-left: 4px solid #fbc2eb;
+      border-radius: 10px;
+      color: #1a1a1a;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: .5s;
+      z-index: 9999;
+    }
+
+    .toast.show {
+      top: 20px;
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* Loading overlay */
+    .loading-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(255, 255, 255, 0.6);
+      backdrop-filter: blur(5px);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: .5s;
+      z-index: 9998;
+    }
+
+    .loading-overlay.show {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .spinner {
+      border: 4px solid rgba(255, 255, 255, 0.4);
+      border-top-color: #fbc2eb;
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <h1>Form Pengajuan</h1>
+    <form id="form-peminjaman" method="POST" action="/submit" enctype="multipart/form-data">
+      <label for="nama">Nama Lengkap</label>
+      <input type="text" id="nama" name="nama" readonly required />
+
+      <label for="noWa">Nomor WhatsApp</label>
+      <input type="text" id="noWa" name="noWa" placeholder="081234567890" pattern="[0-9+ ]{8,15}" required />
+      <div class="note">Masukkan nomor WhatsApp yang aktif, contoh: 081234567890</div>
+
+      <label for="kelas">Kelas</label>
+      <input type="text" id="kelas" name="kelas" placeholder="Contoh: XI IPA 1" required />
+
+      <label for="ruang">Ruang yang Akan Dipinjam</label>
+      <select id="ruang" name="ruang" required>
+        <option value="" disabled selected hidden>Pilih ruang</option>
+        <option value="Aula Atas">Aula Atas</option>
+        <option value="Koordinasi Atas">Koordinasi Atas</option>
+        <option value="Koordinasi Bawah">Koordinasi Bawah</option>
+        <option value="Perpustakaan">Perpustakaan</option>
+        <option value="Ruang Lab. Komp 1">Ruang Lab. Komp 1</option>
+        <option value="Ruang Lab. Komp 2">Ruang Lab. Komp 2</option>
+        <option value="Ruang Multiguna 1">Ruang Multiguna 1</option>
+        <option value="Ruang Multiguna 2">Ruang Multiguna 2</option>
+      </select>
+
+      <div class="time-row">
+        <div class="time-group">
+          <label for="jamMulai">Jam Mulai</label>
+          <input type="time" id="jamMulai" name="jamMulai" step="60" required />
+        </div>
+        <div class="time-group">
+          <label for="jamSelesai">Jam Selesai</label>
+          <input type="time" id="jamSelesai" name="jamSelesai" step="60" required />
+        </div>
+      </div>
+
+      <label for="namaKegiatan">Nama Kegiatan</label>
+      <input type="text" id="namaKegiatan" name="namaKegiatan" placeholder="Misal: Rapat OSIS, Pelatihan" required />
+
+      <label for="tanggal">Tanggal</label>
+      <input type="date" id="tanggal" name="tanggal" required />
+
+      <label for="peralatan">Peralatan yang Digunakan</label>
+      <textarea id="peralatan" name="peralatan" rows="3" placeholder="Misal: Proyektor, Laptop" required></textarea>
+
+      <label for="surat">Upload Surat Peminjaman (PDF/JPG/PNG)</label>
+      <input type="file" id="surat" name="surat" accept=".pdf,.jpg,.jpeg,.png" required />
+      <button type="submit">Kirim Pengajuan</button>
+    </form>
+
+    <!-- Actions -->
+    <div class="actions">
+      <a href="dashboard.html" class="btn">🏠 Dashboard</a>
+      <a href="#" class="btn" onclick="resetForm()">Reset</a>
+    </div>
+  </div>
+
+  <!-- Loading Overlay -->
+  <div id="loading" class="loading-overlay">
+    <div class="spinner"></div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast" role="alert" aria-live="polite"></div>
+
+  <script>
+    // Toast function
+    function toast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 3000);
+    }
+
+    // Auto-fill nama dari login
+    document.addEventListener('DOMContentLoaded', () => {
+      const nama = sessionStorage.getItem('peminjamNama') || localStorage.getItem('peminjamNama');
+      if (nama) {
+        document.getElementById('nama').value = nama;
+      } else {
+        alert('Silakan login terlebih dahulu!');
+        window.location.href = 'login.html';
+      }
+      const today = new Date().toISOString().split('T')[0];
+      document.getElementById('tanggal').setAttribute('min', today);
+    });
+
+    // Floating success notification
+    function showFloatingSuccess() {
+      const floatingNotif = document.createElement('div');
+      floatingNotif.id = 'floating-success';
+      floatingNotif.style.cssText = `
+        position: fixed; top: 50%; left: 50%;
+        transform: translate(-50%, -50%) scale(0.8);
+        background: rgba(255,255,255,0.25);
+        backdrop-filter: blur(20px);
+        border: 1px solid rgba(99,102,241,0.4);
+        border-radius: 16px;
+        padding: 30px; max-width: 400px; width: 90%;
+        color: var(--text); text-align: center;
+        box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+        z-index: 10000; opacity: 0;
+        transition: all 0.4s cubic-bezier(0.175,0.885,0.32,1.275);
+      `;
+      floatingNotif.innerHTML = `
+        <div style="font-size:70px; margin-bottom:15px;">🎉</div>
+        <h3 style="
+          font-family:'Orbitron',sans-serif;
+          font-size:1.5rem;
+          background:linear-gradient(135deg,#22c55e,#6366f1);
+          -webkit-background-clip:text;
+          -webkit-text-fill-color:transparent;
+          margin-bottom:10px;
+        ">Pengajuan Berhasil!</h3>
+        <p style="margin-bottom:15px; opacity:0.9; line-height:1.5;">
+          Pengajuan peminjaman ruangan telah dikirim.<br>
+          Tunggu konfirmasi dari admin.
+        </p>
+        <button onclick="closeFloatingNotif()" style="
+          padding:10px 25px;
+          background:linear-gradient(135deg,#6366f1,#22c55e);
+          border:none; border-radius:8px;
+          color:white; font-weight:600; cursor:pointer;
+        ">Mengerti</button>
+      `;
+      document.body.appendChild(floatingNotif);
+      setTimeout(() => {
+        floatingNotif.style.opacity = '1';
+        floatingNotif.style.transform = 'translate(-50%, -50%) scale(1)';
+      }, 100);
+      setTimeout(() => { closeFloatingNotif(); }, 15000);
+    }
+
+    function closeFloatingNotif() {
+      const notif = document.getElementById('floating-success');
+      if (notif) {
+        notif.style.opacity = '0';
+        notif.style.transform = 'translate(-50%, -50%) scale(0.8)';
+        setTimeout(() => { notif.remove(); }, 400);
+      }
+    }
+
+    // Reset form tanpa menghapus nama
+    function resetForm() {
+      const form = document.getElementById('form-peminjaman');
+      const namaValue = document.getElementById('nama').value;
+      form.reset();
+      document.getElementById('nama').value = namaValue;
+      const today = new Date().toISOString().split('T')[0];
+      document.getElementById('tanggal').setAttribute('min', today);
+    }
+
+    // Form submission dengan validasi
+    document.getElementById('form-peminjaman').addEventListener('submit', async function (e) {
+      e.preventDefault();
+      const jamMulai = document.getElementById('jamMulai').value;
+      const jamSelesai = document.getElementById('jamSelesai').value;
+      const tanggal = document.getElementById('tanggal').value;
+      const today = new Date().toISOString().split('T')[0];
+
+      if (jamMulai && jamSelesai && jamMulai >= jamSelesai) {
+        toast('❌ Jam selesai harus setelah jam mulai!');
+        return;
+      }
+      if (tanggal < today) {
+        toast('❌ Tidak bisa memilih tanggal yang sudah lewat!');
+        return;
+      }
+
+      const loading = document.getElementById('loading');
+      loading.classList.add('show');
+      try {
+        const formData = new FormData(this);
+        const response = await fetch('/submit', { method: 'POST', body: formData });
+        if (response.ok) {
+          showFloatingSuccess();
+          resetForm();
+        } else {
+          toast('❌ Gagal mengirim pengajuan');
+        }
+      } catch (err) {
+        toast('❌ Error: ' + err.message);
+      } finally {
+        loading.classList.remove('show');
+      }
+    });
+
+    // Offline detection
+    window.addEventListener('online', () => { toast('🌐 Koneksi internet tersedia'); });
+    window.addEventListener('offline', () => { toast('⚠️ Anda sedang offline'); });
+  </script>
+</body>
+
+</html>

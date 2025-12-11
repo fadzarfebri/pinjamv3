@@ -1,0 +1,18 @@
+pinjamv3/
+│
+├── app.js                    # File utama server Express
+├── package.json              # Konfigurasi dependencies dan script node
+├── package-lock.json
+├── data.json                 # File penyimpanan data peminjaman (dibuat otomatis)
+├──  ok.env                    # File Rhs
+├── uploads/                  # Folder penyimpanan file surat yg diunggah (otomatis dibuat)
+│
+└── public/                   # Folder berisi file frontend (HTML, CSS, JS)
+    ├── login.html            # Halaman login siswa dan admin
+    ├── siswa.html            # Halaman form pengajuan peminjaman siswa
+    ├── admin.html            # Halaman admin untuk lihat data dan ekspor
+    ├── daftar_ruangan.html   # Halaman jenis ruangan
+    ├── sop_penggunaan.html   # Halaman SOP ruangan
+    ├── rekap_absensi.html    # Halaman tampilan izin perhari
+    └── img/                  # Berisi file gambar
+    

@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8">
+  <title>Prestasi Siswa</title>
+  <!-- Vue & Axios -->
+  <script src="https://cdn.jsdelivr.net/npm/vue@3/dist/vue.global.prod.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+  <!-- Tailwind -->
+  <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+  <!-- jsPDF & html2canvas -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <style>
+    :root {
+      --bg1: #a0c4ff;
+      --bg2: #bde0fe;
+      --bg3: #ffc6ff;
+      --card: rgba(255, 255, 255, 0.18);
+      --border: rgba(255, 255, 255, 0.35);
+    }
+
+    body {
+      background: linear-gradient(135deg, var(--bg1), var(--bg2) 50%, var(--bg3));
+      background-size: 400% 400%;
+      animation: gradientShift 15s ease infinite;
+    }
+
+    @keyframes gradientShift {
+      0% {
+        background-position: 0% 50%;
+      }
+
+      50% {
+        background-position: 100% 50%;
+      }
+
+      100% {
+        background-position: 0% 50%;
+      }
+    }
+
+    .grid-bg {
+      position: fixed;
+      inset: 0;
+      background-image:
+        radial-gradient(rgba(255, 255, 255, 0.18) 1px, transparent 1px),
+        radial-gradient(rgba(255, 255, 255, 0.12) 1px, transparent 1px);
+      background-size: 20px 20px, 40px 40px;
+      background-position: 0 0, 10px 10px;
+      pointer-events: none;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      backdrop-filter: blur(14px) saturate(110%);
+      -webkit-backdrop-filter: blur(14px) saturate(110%);
+      box-shadow:
+        0 12px 30px rgba(31, 41, 55, 0.18),
+        inset 0 1px 0 rgba(255, 255, 255, 0.35),
+        0 12px 30px rgba(99, 102, 241, 0.35),
+        0 0 20px rgba(255, 198, 255, 0.45);
+      transition: all 0.3s ease;
+    }
+
+    .card:hover {
+      box-shadow: 0 16px 40px rgba(99, 102, 241, 0.45),
+        0 0 25px rgba(255, 198, 255, 0.55);
+      transform: translateY(-8px);
+    }
+
+    /* Pulse animation */
+    @keyframes pulse {
+
+      0%,
+      100% {
+        transform: scale(1);
+        opacity: 1;
+      }
+
+      50% {
+        transform: scale(1.2);
+        opacity: 0.8;
+      }
+    }
+
+    .pulse {
+      animation: pulse 1.5s infinite;
+    }
+
+    .overlay-blur {
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    .pagination-active {
+      background: linear-gradient(135deg, #6366f1, #22c55e);
+      color: #fff;
+      border: none;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="grid-bg" aria-hidden="true"></div>
+
+  <div id="app" class="max-w-6xl mx-auto p-6">
+    <div class="card p-6 mb-6">
+      <h1 class="text-3xl font-bold mb-6 text-center bg-clip-text text-transparent
+           bg-gradient-to-r from-indigo-500 to-pink-500 drop-shadow-md">
+        Galeri Prestasi Siswa
+      </h1>
+
+      <!-- Filter & Search -->
+      <div class="flex flex-col md:flex-row md:flex-wrap md:items-center md:justify-center gap-4 mb-6">
+        <div>
+          <label class="text-sm">Tahun:</label>
+          <select v-model="filterTahun"
+            class="rounded-lg p-2 bg-white/40 backdrop-blur-md border border-white/50 focus:ring-2 focus:ring-indigo-400">
+            <option value="">Semua</option>
+            <option v-for="tahun in daftarTahun" :key="'tahun-'+tahun" :value="tahun">{{ tahun }}</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-sm">Bidang:</label>
+          <select v-model="filterBidang"
+            class="rounded-lg p-2 bg-white/40 backdrop-blur-md border border-white/50 focus:ring-2 focus:ring-green-400">
+            <option value="">Semua</option>
+            <option v-for="bidang in daftarBidang" :key="'bidang-'+bidang" :value="bidang">{{ bidang }}</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-sm">Cari:</label>
+          <input v-model="searchQuery" type="text" placeholder="Nama/Kejuaraan..."
+            class="rounded-lg p-2 bg-white/40 backdrop-blur-md border border-white/50 focus:ring-2 focus:ring-pink-400" />
+        </div>
+        <div>
+          <label class="text-sm">Baris:</label>
+          <select v-model.number="pageSize"
+            class="rounded-lg p-2 bg-white/40 backdrop-blur-md border border-white/50 focus:ring-2 focus:ring-purple-400">
+            <option :value="6">6</option>
+            <option :value="9">9</option>
+            <option :value="12">12</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Tombol Dashboard + Statistik + Export PDF -->
+      <div class="flex items-center justify-between mb-6">
+        <!-- Dashboard -->
+        <a href="dashboard.html"
+          class="bg-gradient-to-r from-pink-400 to-purple-500 text-white px-4 py-2 rounded shadow hover:opacity-90">
+          🏠 Dashboard
+        </a>
+
+        <!-- Statistik Jumlah Prestasi -->
+        <div class="relative flex flex-col items-center">
+          <span class="text-8xl opacity-50">🏆</span>
+          <span class="absolute text-6xl font-extrabold text-indigo-900 pulse"
+            style="text-shadow: 2px 2px 0 #fff, 4px 4px 0 #ccc;">
+            {{ filteredPrestasi.length }}
+          </span>
+          <p class="text-sm mt-6 font-medium text-gray-800">Jumlah Prestasi</p>
+        </div>
+
+        <!-- Export PDF -->
+        <button @click="exportPDF"
+          class="bg-gradient-to-r from-indigo-500 to-green-500 text-white px-4 py-2 rounded shadow hover:opacity-90">
+          Cetak / Ekspor PDF
+        </button>
+      </div>
+
+      <!-- Grid Prestasi -->
+      <div v-if="filteredPrestasi.length > 0" id="grid-prestasi" class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div v-for="item in pagedPrestasi" :key="item.id ?? item._id ?? (item.nama+'-'+item.tahun)"
+          @click="openModal(item)" class="cursor-pointer rounded-xl p-4 shadow-lg border border-white/30 bg-white/40 backdrop-blur-md
+            hover:shadow-xl hover:-translate-y-1 transition-transform duration-300 ease-in-out">
+          <img v-if="item.foto" :src="`/uploads_foto/${item.foto}`" alt="Foto Prestasi" loading="lazy"
+            class="w-full h-48 object-cover rounded mb-3">
+          <h2 class="text-lg font-semibold">{{ item.nama }}</h2>
+          <p class="text-sm">Bidang: {{ item.bidang }}</p>
+          <p class="text-sm">Kejuaraan: {{ item.kejuaraan }}</p>
+          <span v-if="item.tingkat==='Kabupaten'"
+            class="inline-block px-2 py-1 text-xs rounded bg-blue-200 text-blue-800 mt-1">{{ item.tingkat }}</span>
+          <span v-else-if="item.tingkat==='Provinsi'"
+            class="inline-block px-2 py-1 text-xs rounded bg-green-200 text-green-800 mt-1">{{ item.tingkat }}</span>
+          <span v-else-if="item.tingkat==='Nasional'"
+            class="inline-block px-2 py-1 text-xs rounded bg-purple-200 text-purple-800 mt-1">{{ item.tingkat }}</span>
+          <span v-else class="inline-block px-2 py-1 text-xs rounded bg-gray-200 text-gray-800 mt-1">{{ item.tingkat
+            }}</span>
+          <p class="text-sm">Tahun: {{ item.tahun }}</p>
+        </div>
+      </div>
+      <div v-else class="text-center text-gray-700 mt-6">
+        Tidak ada data ditemukan.
+      </div>
+
+      <!-- Paginasi -->
+      <div class="flex items-center justify-between mt-6" v-if="filteredPrestasi.length > 0">
+        <button @click="prevPage" :disabled="page===1"
+          class="px-3 py-1 border rounded bg-white/40 backdrop-blur-md hover:bg-gray-50 disabled:opacity-50">
+          Prev
+        </button>
+        <span class="text-sm">Halaman {{ page }} / {{ totalPages }}</span>
+        <button @click="nextPage" :disabled="page>=totalPages"
+          class="px-3 py-1 border rounded bg-white/40 backdrop-blur-md hover:bg-gray-50 disabled:opacity-50">
+          Next
+        </button>
+      </div>
+
+      <!-- Modal Detail Prestasi -->
+      <teleport to="body">
+        <div v-if="showModal" class="fixed inset-0 flex items-center justify-center z-50 bg-black/40 overlay-blur"
+          @keydown.esc="closeModal">
+          <div class="bg-white/90 backdrop-blur-md rounded-xl shadow-xl max-w-lg w-full p-6 relative">
+            <button @click="closeModal" class="absolute top-3 right-3 text-gray-600 hover:text-red-500"
+              aria-label="Tutup">✕</button>
+            <img v-if="selectedPrestasi.foto" :src="`/uploads_foto/${selectedPrestasi.foto}`" alt="Foto Prestasi"
+              class="w-full h-64 object-cover rounded mb-4">
+            <h2 class="text-2xl font-bold mb-2">{{ selectedPrestasi.nama }}</h2>
+            <p class="mb-1"><strong>Bidang:</strong> {{ selectedPrestasi.bidang }}</p>
+            <p class="mb-1"><strong>Kejuaraan:</strong> {{ selectedPrestasi.kejuaraan }}</p>
+            <p class="mb-1"><strong>Tingkat:</strong> {{ selectedPrestasi.tingkat }}</p>
+            <p class="mb-1"><strong>Tahun:</strong> {{ selectedPrestasi.tahun }}</p>
+            <a v-if="selectedPrestasi.bukti_piagam" :href="`/uploads_piagam/${selectedPrestasi.bukti_piagam}`"
+              target="_blank" class="text-indigo-600 hover:underline mt-2 inline-block">Lihat Piagam</a>
+          </div>
+        </div>
+      </teleport>
+    </div>
+  </div>
+
+  <script>
+    const { createApp } = Vue;
+    createApp({
+      data() {
+        return {
+          prestasi: [],
+          filterTahun: '',
+          filterBidang: '',
+          searchQuery: '',
+          daftarTahun: [],
+          daftarBidang: [],
+          page: 1,
+          pageSize: 6,
+          showModal: false,
+          selectedPrestasi: {}
+        };
+      },
+      computed: {
+        filteredPrestasi() {
+          let data = this.prestasi;
+          if (this.filterTahun) data = data.filter(p => String(p.tahun) === String(this.filterTahun));
+          if (this.filterBidang) data = data.filter(p => p.bidang === this.filterBidang);
+          if (this.searchQuery) {
+            const q = this.searchQuery.toLowerCase();
+            data = data.filter(p =>
+              (p.nama || '').toLowerCase().includes(q) ||
+              (p.kejuaraan || '').toLowerCase().includes(q)
+            );
+          }
+          return data;
+        },
+        totalPages() {
+          return Math.max(1, Math.ceil(this.filteredPrestasi.length / this.pageSize));
+        },
+        pagedPrestasi() {
+          const start = (this.page - 1) * this.pageSize;
+          return this.filteredPrestasi.slice(start, start + this.pageSize);
+        }
+      },
+      watch: {
+        filterTahun() { this.page = 1; },
+        filterBidang() { this.page = 1; },
+        searchQuery() { this.page = 1; },
+        pageSize() { this.page = 1; }
+      },
+      methods: {
+        nextPage() { if (this.page < this.totalPages) this.page++; },
+        prevPage() { if (this.page > 1) this.page--; },
+        async exportPDF() {
+          const grid = document.querySelector('#grid-prestasi');
+          if (!grid) {
+            alert('Grid prestasi tidak ditemukan atau kosong.');
+            return;
+          }
+          const { jsPDF } = window.jspdf;
+          const doc = new jsPDF('p', 'mm', 'a4');
+          doc.setFontSize(16);
+          doc.text("Laporan Prestasi Siswa", 105, 15, { align: "center" });
+          doc.setFontSize(10);
+          doc.text(`Tanggal: ${new Date().toLocaleDateString()}`, 15, 22);
+
+          const canvas = await html2canvas(grid, { scale: 2, useCORS: true, allowTaint: true, backgroundColor: null });
+          const imgData = canvas.toDataURL('image/png');
+          const pageWidth = doc.internal.pageSize.getWidth();
+          const pageHeight = doc.internal.pageSize.getHeight();
+          const marginTop = 28;
+          const imgWidth = pageWidth;
+          const imgHeight = (canvas.height * imgWidth) / canvas.width;
+
+          if (imgHeight <= (pageHeight - marginTop)) {
+            doc.addImage(imgData, 'PNG', 0, marginTop, imgWidth, imgHeight);
+          } else {
+            const sliceHeightPx = Math.floor((pageHeight - marginTop) * (canvas.width / pageWidth));
+            const ctx = canvas.getContext('2d');
+            let offsetPx = 0, pageIndex = 0;
+            while (offsetPx < canvas.height) {
+              const sliceCanvas = document.createElement('canvas');
+              sliceCanvas.width = canvas.width;
+              sliceCanvas.height = Math.min(sliceHeightPx, canvas.height - offsetPx);
+              const sliceCtx = sliceCanvas.getContext('2d');
+              const imageData = ctx.getImageData(0, offsetPx, canvas.width, sliceCanvas.height);
+              sliceCtx.putImageData(imageData, 0, 0);
+              const sliceImg = sliceCanvas.toDataURL('image/png');
+              if (pageIndex > 0) doc.addPage();
+              doc.addImage(sliceImg, 'PNG', 0, marginTop, imgWidth, (sliceCanvas.height * imgWidth) / sliceCanvas.width);
+              offsetPx += sliceHeightPx;
+              pageIndex++;
+            }
+          }
+          doc.save('prestasi_siswa.pdf');
+        },
+        openModal(item) {
+          this.selectedPrestasi = item;
+          this.showModal = true;
+          document.body.style.overflow = 'hidden';
+        },
+        closeModal() {
+          this.showModal = false;
+          this.selectedPrestasi = {};
+          document.body.style.overflow = '';
+        }
+      },
+      async mounted() {
+        try {
+          const res = await axios.get('/prestasi/data');
+          this.prestasi = Array.isArray(res.data) ? res.data : [];
+          this.daftarTahun = [...new Set(this.prestasi.map(p => p.tahun).filter(Boolean))]
+            .sort((a, b) => Number(b) - Number(a));
+          this.daftarBidang = [...new Set(this.prestasi.map(p => p.bidang).filter(Boolean))]
+            .sort((a, b) => String(a).localeCompare(String(b)));
+        } catch (err) {
+          console.error('Gagal ambil data prestasi', err);
+        }
+      }
+    }).mount('#app');
+  </script>
+</body>
+
+</html>

@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>Admin Panel</title>
+  <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    .card-glass {
+      border-radius: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
+      padding: 20px;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      color: #333;
+    }
+    .card-glass:hover { transform: translateY(-4px); box-shadow: 0 8px 40px rgba(0,0,0,0.15); }
+    .pastel-blue   { background: linear-gradient(135deg, rgba(173,216,230,.4), rgba(224,255,255,.4)); }
+    .pastel-pink   { background: linear-gradient(135deg, rgba(255,182,193,.4), rgba(255,228,225,.4)); }
+    .pastel-green  { background: linear-gradient(135deg, rgba(152,251,152,.4), rgba(240,255,240,.4)); }
+    .pastel-yellow { background: linear-gradient(135deg, rgba(255,255,224,.4), rgba(255,250,205,.4)); }
+  </style>
+</head>
+
+<body class="bg-gray-100 text-gray-900">
+  <div id="app" class="min-h-screen flex flex-col">
+    <!-- Header -->
+    <header class="bg-indigo-600 text-white p-4 flex justify-between items-center">
+      <h1 class="text-xl font-bold">ASSALAMUALAIKUM...</h1>
+      <a href="/admin/logout" class="bg-red-500 hover:bg-red-600 px-3 py-1 rounded">Logout</a>
+    </header>
+
+    <div class="flex">
+      <!-- Sidebar -->
+      <aside class="w-64 bg-white/30 backdrop-blur-md shadow-lg min-h-screen p-4">
+        <nav class="space-y-2">
+          <button @click="activeTab='dashboard'"
+            :class="activeTab==='dashboard' ? 'w-full text-left px-4 py-2 rounded bg-indigo-600 text-white' : 'w-full text-left px-4 py-2 rounded hover:bg-indigo-100'">📊 Dashboard</button>
+          <button @click="activeTab='peminjaman'"
+            :class="activeTab==='peminjaman' ? 'w-full text-left px-4 py-2 rounded bg-indigo-600 text-white' : 'w-full text-left px-4 py-2 rounded hover:bg-indigo-100'">📑 Peminjaman</button>
+          <button @click="activeTab='prestasi'"
+            :class="activeTab==='prestasi' ? 'w-full text-left px-4 py-2 rounded bg-indigo-600 text-white' : 'w-full text-left px-4 py-2 rounded hover:bg-indigo-100'">🏆 Prestasi</button>
+          <button @click="activeTab='siswa'"
+            :class="activeTab==='siswa' ? 'w-full text-left px-4 py-2 rounded bg-indigo-600 text-white' : 'w-full text-left px-4 py-2 rounded hover:bg-indigo-100'">👩‍🎓 Siswa</button>
+          <button @click="activeTab='absensi'"
+            :class="activeTab==='absensi' ? 'w-full text-left px-4 py-2 rounded bg-indigo-600 text-white' : 'w-full text-left px-4 py-2 rounded hover:bg-indigo-100'">📅 Absensi</button>
+          <button @click="exportExcel" class="w-full text-left px-4 py-2 rounded bg-green-500 text-white hover:bg-green-600">⬇️ Export Excel</button>
+        </nav>
+      </aside>
+
+      <!-- Content -->
+      <main class="flex-1 p-6">
+        <!-- Dashboard -->
+        <section v-if="activeTab==='dashboard'">
+          <h2 class="text-2xl font-semibold mb-6">📊 Dashboard Ringkasan</h2>
+          <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
+            <div class="card-glass pastel-blue text-center">
+              <h3 class="text-lg font-bold">Total Peminjaman</h3>
+              <p class="text-3xl text-indigo-600">{{ peminjaman.length }}</p>
+            </div>
+            <div class="card-glass pastel-pink text-center">
+              <h3 class="text-lg font-bold">Total Prestasi</h3>
+              <p class="text-3xl text-green-600">{{ prestasi.length }}</p>
+            </div>
+            <div class="card-glass pastel-green text-center">
+              <h3 class="text-lg font-bold">Total Siswa</h3>
+              <p class="text-3xl text-blue-600">{{ totalSiswa }}</p>
+            </div>
+            <div class="card-glass pastel-yellow text-center">
+              <h3 class="text-lg font-bold">Absensi Terbaru</h3>
+              <p class="text-sm text-gray-700" v-if="absensi.length>0">
+                {{ absensi[0].nama }} - {{ absensi[0].tanggal }} ({{ absensi[0].status }})
+              </p>
+              <p v-else class="text-sm text-gray-500">Belum ada data</p>
+            </div>
+          </div>
+
+          <!--Grafik-->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="card-glass pastel-blue">
+              <h3 class="text-lg font-bold mb-2">Distribusi Status Siswa</h3>
+              <canvas id="chartSiswa" style="max-height:250px; width:100%;"></canvas>
+            </div>
+            <div class="card-glass pastel-pink">
+              <h3 class="text-lg font-bold mb-2">Prestasi per Tahun</h3>
+              <canvas id="chartPrestasi" style="max-height:250px; width:100%;"></canvas>
+            </div>
+          </div>
+
+          <!-- Widget Pesan Admin -->
+          <div id="pesanWidget" class="fixed bottom-4 right-4 w-80 bg-gray-800/90 text-gray-100 rounded-xl shadow-lg p-4 text-sm z-50">
+            <h3 class="font-semibold mb-2">✉️ Pesan Masuk</h3>
+            <div class="max-h-40 overflow-y-auto">
+              <ul id="pesanList" class="space-y-2"></ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- Peminjaman -->
+        <section v-if="activeTab==='peminjaman'">
+          <h2 class="text-2xl font-semibold mb-4">Data Peminjaman</h2>
+
+          <div class="mb-4">
+            <button @click="showPeminjamanModal=true" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded">➕ Tambah Peminjaman</button>
+          </div>
+
+          <!-- Modal Tambah -->
+          <div v-if="showPeminjamanModal" class="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50">
+            <div class="card-glass pastel-blue w-full max-w-2xl relative">
+              <button @click="showPeminjamanModal=false" class="absolute top-3 right-3 text-gray-600 hover:text-red-500 text-xl font-bold">✕</button>
+              <h3 class="text-lg font-bold mb-3">Tambah Pengajuan Peminjaman</h3>
+
+              <form @submit.prevent="submitPeminjaman" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-sm font-medium">Nama</label>
+                  <input v-model="form.nama" type="text" class="w-full border rounded p-2 focus:ring focus:ring-indigo-300" required />
+                </div>
+                <div>
+                  <label class="block text-sm font-medium">No WA</label>
+                  <input v-model="form.noWa" type="text" class="w-full border rounded p-2 focus:ring focus:ring-indigo-300" />
+                </div>
+                <div>
+                  <label class="block text-sm font-medium">Kelas</label>
+                  <input v-model="form.kelas" type="text" class="w-full border rounded p-2 focus:ring focus:ring-indigo-300" />
+                </div>
+                <div>
+                  <label class="block text-sm font-medium">Ruang</label>
+                  <input v-model="form.ruang" type="text" class="w-full border rounded p-2 focus:ring focus:ring-indigo-300" required />
+                </div>
+                <div>
+                  <label class="block text-sm font-medium">Jam Mulai</label>
+                  <input v-model="form.jamMulai" type="time" class="w-full border rounded p-2 focus:ring focus:ring-indigo-300" required />
+                </div>
+                <div>
+                  <label class="block text-sm font-medium">Jam Selesai</label>
+                  <input v-model="form.jamSelesai" type="time" class="w-full border rounded p-2 focus:ring focus:ring-indigo-300" required />
+                </div>
+                <div>
+                  <label class="block text-sm font-medium">Nama Kegiatan</label>
+                  <input v-model="form.namaKegiatan" type="text" class="w-full border rounded p-2 focus:ring focus:ring-indigo-300" required />
+                </div>
+                <div>
+                  <label class="block text-sm font-medium">Tanggal</label>
+                  <input v-model="form.tanggal" type="date" class="w-full border rounded p-2 focus:ring focus:ring-indigo-300" required />
+                </div>
+                <div class="md:col-span-2">
+                  <label class="block text-sm font-medium">Peralatan</label>
+                  <input v-model="form.peralatan" type="text" class="w-full border rounded p-2 focus:ring focus:ring-indigo-300" placeholder="Contoh: Proyektor, Mic" />
+                </div>
+                <div class="md:col-span-2">
+                  <label class="block text-sm font-medium">Surat Pengajuan (PDF/JPG/PNG)</label>
+                  <input @change="onFileChange" type="file" class="w-full border rounded p-2 focus:ring focus:ring-indigo-300" accept=".pdf,.jpg,.jpeg,.png" required />
+                </div>
+                <div class="md:col-span-2 flex gap-3 mt-4">
+                  <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded">Kirim</button>
+                  <button type="button" @click="showPeminjamanModal=false" class="px-4 py-2 border rounded bg-white hover:bg-gray-50">Batal</button>
+                  <span v-if="loadingSubmit" class="text-sm text-gray-600">Mengirim...</span>
+                  <span v-if="submitMessage" class="text-sm text-green-600">{{ submitMessage }}</span>
+                  <span v-if="submitError" class="text-sm text-red-600">{{ submitError }}</span>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <!-- Controls -->
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-3">
+              <label class="text-sm">Baris per halaman</label>
+              <select v-model.number="pageSize" class="border rounded p-1">
+                <option :value="5">5</option>
+                <option :value="10">10</option>
+                <option :value="20">20</option>
+                <option :value="50">50</option>
+              </select>
+            </div>
+            <div class="flex items-center gap-2">
+              <button @click="prevPage" :disabled="page===1" class="px-3 py-1 border rounded bg-white hover:bg-gray-50 disabled:opacity-50">Prev</button>
+              <span class="text-sm">Halaman {{ page }} / {{ totalPages }}</span>
+              <button @click="nextPage" :disabled="page>=totalPages" class="px-3 py-1 border rounded bg-white hover:bg-gray-50 disabled:opacity-50">Next</button>
+            </div>
+          </div>
+
+          <!-- Tabel -->
+          <table class="min-w-full bg-white shadow rounded">
+            <thead>
+              <tr class="bg-indigo-100">
+                <th class="px-4 py-2">Nama</th>
+                <th class="px-4 py-2">Kegiatan</th>
+                <th class="px-4 py-2">Ruang</th>
+                <th class="px-4 py-2">Tanggal</th>
+                <th class="px-4 py-2">Status</th>
+                <th class="px-4 py-2">Surat</th>
+                <th class="px-4 py-2">Aksi</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="row in pagedPeminjaman" :key="row.id" class="border-b hover:bg-gray-50">
+                <td class="px-4 py-2">{{ row.nama }}</td>
+                <td class="px-4 py-2">{{ row.namaKegiatan }}</td>
+                <td class="px-4 py-2">{{ row.ruang }}</td>
+                <td class="px-4 py-2">{{ row.tanggal }}</td>
+                <td class="px-4 py-2">
+                  <select v-model="row.status" @change="updateStatus(row)" class="border rounded p-1">
+                    <option value="Menunggu">Menunggu</option>
+                    <option value="Disetujui">Disetujui</option>
+                    <option value="Ditolak">Ditolak</option>
+                    <option value="Selesai">Selesai</option>
+                  </select>
+                </td>
+                <td class="px-4 py-2">
+                  <a v-if="row.suratFile" :href="`/download/${row.suratFile}`" class="text-indigo-600 hover:underline">Unduh</a>
+                  <span v-else class="text-gray-500">-</span>
+                </td>
+                <td class="px-4 py-2 flex gap-2">
+                  <button @click="editRow(row)" class="px-3 py-1 border rounded bg-white hover:bg-gray-50">Edit</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+
+          <!-- Edit modal -->
+          <div v-if="editItem" class="fixed inset-0 bg-black/30 flex items-center justify-center">
+            <div class="card-glass pastel-pink w-full max-w-lg">
+              <h3 class="text-lg font-bold mb-3">Edit Peminjaman</h3>
+              <form @submit.prevent="saveEdit" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-sm font-medium">Nama</label>
+                  <input v-model="editItem.nama" type="text" class="w-full border rounded p-2" required />
+                </div>
+                <div>
+                  <label class="block text-sm font-medium">Ruang</label>
+                  <input v-model="editItem.ruang" type="text" class="w-full border rounded p-2" required />
+                </div>
+                <div>
+                  <label class="block text-sm font-medium">Nama Kegiatan</label>
+                  <input v-model="editItem.namaKegiatan" type="text" class="w-full border rounded p-2" required />
+                </div>
+                <div>
+                  <label class="block text-sm font-medium">Tanggal</label>
+                  <input v-model="editItem.tanggal" type="date" class="w-full border rounded p-2" required />
+                </div>
+                <div class="md:col-span-2 flex gap-3">
+                  <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded">Simpan</button>
+                  <button type="button" @click="cancelEdit" class="px-4 py-2 border rounded bg-white hover:bg-gray-50">Batal</button>
+                </div>
+                <p v-if="editError" class="text-sm text-red-600 md:col-span-2">{{ editError }}</p>
+              </form>
+              <p class="text-xs text-gray-600 mt-2">Catatan: Perubahan disimpan lokal. Status resmi diubah via /api/update-status.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Prestasi -->
+        <section v-if="activeTab==='prestasi'">
+          <h2 class="text-2xl font-semibold mb-4">Data Prestasi</h2>
+
+          <!-- Tombol open modal -->
+          <div class="mb-4">
+            <button @click="showPrestasiModal=true" class="bg-pink-500 hover:bg-pink-600 text-white px-4 py-2 rounded">➕ Tambah Prestasi</button>
+          </div>
+
+          <!-- Modal Tambah Prestasi -->
+          <div v-if="showPrestasiModal" class="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50">
+            <div class="card-glass pastel-pink w-full max-w-2xl relative">
+              <button @click="showPrestasiModal=false" class="absolute top-3 right-3 text-gray-600 hover:text-red-500 text-xl font-bold">✕</button>
+              <h3 class="text-lg font-bold mb-3">Tambah Prestasi Siswa</h3>
+
+              <form @submit.prevent="submitPrestasi" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-sm font-medium">Kelas</label>
+                  <select v-model="prestasiForm.kelas" class="w-full border rounded p-2" required>
+                    <option value="">--Pilih Kelas--</option>
+                    <option value="X">X</option>
+                    <option value="XI">XI</option>
+                    <option value="XII">XII</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-sm font-medium">Paralel Kelas</label>
+                  <input v-model="prestasiForm.paralel_kelas" type="text" class="w-full border rounded p-2" placeholder="Misal: A / B / C" />
+                </div>
+                <div class="relative">
+                  <label class="block text-sm font-medium">NISN</label>
+                  <input v-model="prestasiForm.nisn" @input="onNisnInput" @blur="autoFillNama" type="text" class="w-full border rounded p-2" required />
+                  <ul v-if="showSuggestions" class="absolute z-10 bg-white border rounded w-full max-h-40 overflow-y-auto shadow">
+                    <li v-for="s in nisnSuggestions" :key="s.id" @mousedown.prevent="pilihNisn(s)" class="px-3 py-1 hover:bg-gray-100 cursor-pointer">
+                      {{ s.nisn }} — {{ s.nama }} ({{ s.kelas }}{{ s.paralel_kelas ? '-' + s.paralel_kelas : '' }})
+                    </li>
+                    <li v-if="nisnSuggestions.length===0" class="px-3 py-2 text-sm text-gray-500">Tidak ada hasil</li>
+                  </ul>
+                </div>
+                <div>
+                  <label class="block text-sm font-medium">Nama Siswa</label>
+                  <input v-model="prestasiForm.nama" type="text" class="w-full border rounded p-2 bg-gray-100" readonly />
+                </div>
+                <div>
+                  <label class="block text-sm font-medium">Bidang Prestasi</label>
+                  <select v-model="prestasiForm.bidang" class="w-full border rounded p-2" required>
+                    <option value="">--Pilih Bidang--</option>
+                    <option value="PMR">PMR</option>
+                    <option value="Jumbara PMR">Jumbara PMR</option>
+                    <option value="LITERASI">LITERASI</option>
+                    <option value="TARI">TARI</option>
+                    <option value="Menyanyi Solo">Menyanyi Solo</option>
+                    <option value="Komik Digital">Komik Digital</option>
+                    <option value="Cipta Puisi">Cipta Puisi</option>
+                    <option value="Renang">Renang</option>
+                    <option value="Karate">Karate</option>
+                    <option value="Drumband">Drumband</option>
+                    <option value="Selam">Selam</option>
+                    <option value="Bela diri Kempo">Bela diri Kempo</option>
+                    <option value="Taekwondo">Taekwondo</option>
+                    <option value="Bulu Tangkis">Bulu Tangkis</option>
+                    <option value="Vocal Grup">Vocal Grup</option>
+                    <option value="Debat bhs. Inggris">Debat bhs. Inggris</option>
+                    <option value="Bola Volly">Bola Volly</option>
+                    <option value="Robotik">Robotik</option>
+                    <option value="Pramuka">Pramuka</option>
+                    <option value="Lainnya">Lainnya</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-sm font-medium">Kejuaraan</label>
+                  <input v-model="prestasiForm.kejuaraan" type="text" class="w-full border rounded p-2" required />
+                </div>
+                <div>
+                  <label class="block text-sm font-medium">Tingkat</label>
+                  <select v-model="prestasiForm.tingkat" class="w-full border rounded p-2" required>
+                    <option value="">--Pilih Tingkat--</option>
+                    <option value="Kabupaten">Kabupaten</option>
+                    <option value="Propinsi">Provinsi</option>
+                    <option value="Nasional">Nasional</option>
+                    <option value="Internasional">Internasional</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-sm font-medium">Tahun</label>
+                  <input v-model="prestasiForm.tahun" type="number" min="2000" max="2100" class="w-full border rounded p-2" required />
+                </div>
+                <div>
+                  <label class="block text-sm font-medium">Jenis Prestasi</label>
+                  <select v-model="prestasiForm.jenis" class="w-full border rounded p-2" required>
+                    <option value="">--Pilih Jenis--</option>
+                    <option value="Akademik">Akademik</option>
+                    <option value="Non Akademik">Non Akademik</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-sm font-medium">Keterangan</label>
+                  <select v-model="prestasiForm.keterangan" class="w-full border rounded p-2" required>
+                    <option value="">--Pilih Keterangan--</option>
+                    <option value="Berjenjang">Berjenjang</option>
+                    <option value="Tidak Berjenjang">Tidak Berjenjang</option>
+                  </select>
+                </div>
+                <div class="md:col-span-2">
+                  <label class="block text-sm font-medium">Upload Piagam</label>
+                  <input @change="onPiagamChange" type="file" accept=".pdf,.jpg,.jpeg,.png" required />
+                </div>
+                <div class="md:col-span-2">
+                  <label class="block text-sm font-medium">Upload Foto</label>
+                  <input @change="onFotoChange" type="file" accept=".jpg,.jpeg,.png" />
+                </div>
+                <div class="md:col-span-2 flex gap-3 mt-4">
+                  <button type="submit" class="bg-pink-500 hover:bg-pink-600 text-white px-4 py-2 rounded">Simpan</button>
+                  <button type="button" @click="showPrestasiModal=false" class="px-4 py-2 border rounded bg-white hover:bg-gray-50">Batal</button>
+                  <span v-if="prestasiMessage" class="text-sm text-green-600">{{ prestasiMessage }}</span>
+                  <span v-if="prestasiError" class="text-sm text-red-600">{{ prestasiError }}</span>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <!-- Modal Edit Prestasi -->
+          <div v-if="prestasiEditItem" class="fixed inset-0 bg-black/30 flex items-center justify-center">
+            <div class="card-glass pastel-pink w-full max-w-lg relative">
+              <button @click="cancelPrestasiEdit" class="absolute top-3 right-3 text-gray-600 hover:text-red-500 text-xl font-bold">✕</button>
+              <h3 class="text-lg font-bold mb-3">Edit Prestasi</h3>
+              <form @submit.prevent="savePrestasiEdit" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-sm font-medium">Nama</label>
+                  <input v-model="prestasiEditItem.nama" type="text" class="w-full border rounded p-2" required />
+                </div>
+                <div>
+                  <label class="block text-sm font-medium">Bidang</label>
+                  <input v-model="prestasiEditItem.bidang" type="text" class="w-full border rounded p-2" />
+                </div>
+                <div>
+                  <label class="block text-sm font-medium">Kejuaraan</label>
+                  <input v-model="prestasiEditItem.kejuaraan" type="text" class="w-full border rounded p-2" />
+                </div>
+                <div>
+                  <label class="block text-sm font-medium">Tingkat</label>
+                  <input v-model="prestasiEditItem.tingkat" type="text" class="w-full border rounded p-2" />
+                </div>
+                <div>
+                  <label class="block text-sm font-medium">Tahun</label>
+                  <input v-model="prestasiEditItem.tahun" type="number" class="w-full border rounded p-2" />
+                </div>
+                <div class="md:col-span-2">
+                  <label class="block text-sm font-medium">Upload Piagam Baru</label>
+                  <input @change="onPiagamEditChange" type="file" accept=".pdf,.jpg,.jpeg,.png" />
+                </div>
+                <div class="md:col-span-2">
+                  <label class="block text-sm font-medium">Upload Foto Baru</label>
+                  <input @change="onFotoEditChange" type="file" accept=".jpg,.jpeg,.png" />
+                </div>
+                <div class="md:col-span-2 flex gap-3">
+                  <button type="submit" class="bg-pink-500 hover:bg-pink-600 text-white px-4 py-2 rounded">Simpan</button>
+                  <button type="button" @click="cancelPrestasiEdit" class="px-4 py-2 border rounded bg-white hover:bg-gray-50">Batal</button>
+                </div>
+                <p v-if="prestasiEditError" class="text-sm text-red-600 md:col-span-2">{{ prestasiEditError }}</p>
+              </form>
+            </div>
+          </div>
+
+          <!-- Controls Prestasi -->
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-3">
+              <label class="text-sm">Baris per halaman</label>
+              <select v-model.number="prestasiPageSize" class="border rounded p-1">
+                <option :value="5">5</option>
+                <option :value="10">10</option>
+                <option :value="20">20</option>
+              </select>
+            </div>
+            <div class="flex items-center gap-2">
+              <button @click="prestasiPrevPage" :disabled="prestasiPage===1" class="px-3 py-1 border rounded bg-white hover:bg-gray-50 disabled:opacity-50">Prev</button>
+              <span class="text-sm">Halaman {{ prestasiPage }} / {{ prestasiTotalPages }}</span>
+              <button @click="prestasiNextPage" :disabled="prestasiPage>=prestasiTotalPages" class="px-3 py-1 border rounded bg-white hover:bg-gray-50 disabled:opacity-50">Next</button>
+            </div>
+          </div>
+
+          <!-- Tabel Prestasi -->
+          <table class="min-w-full bg-white shadow rounded">
+            <thead>
+              <tr class="bg-pink-100">
+                <th class="px-4 py-2">Nama</th>
+                <th class="px-4 py-2">Bidang</th>
+                <th class="px-4 py-2">Kejuaraan</th>
+                <th class="px-4 py-2">Tingkat</th>
+                <th class="px-4 py-2">Tahun</th>
+                <th class="px-4 py-2">Piagam</th>
+                <th class="px-4 py-2">Foto</th>
+                <th class="px-4 py-2">Aksi</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="row in pagedPrestasi" :key="row.id" class="border-b hover:bg-gray-50">
+                <td class="px-4 py-2">{{ row.nama }}</td>
+                <td class="px-4 py-2">{{ row.bidang }}</td>
+                <td class="px-4 py-2">{{ row.kejuaraan }}</td>
+                <td class="px-4 py-2">{{ row.tingkat }}</td>
+                <td class="px-4 py-2">{{ row.tahun }}</td>
+                <td class="px-4 py-2">
+                  <a v-if="row.bukti_piagam" :href="`/uploads_piagam/${row.bukti_piagam}`" target="_blank" class="text-pink-600 hover:underline">Lihat</a>
+                </td>
+                <td class="px-4 py-2">
+                  <img v-if="row.foto" :src="`/uploads_foto/${row.foto}`" alt="Foto" class="h-16 w-16 object-cover rounded" />
+                </td>
+                <td class="px-4 py-2 flex gap-2">
+                  <button @click="editPrestasi(row)" class="px-3 py-1 border rounded bg-white hover:bg-gray-50">Edit</button>
+                  <button @click="deletePrestasi(row.id)" class="px-3 py-1 border rounded bg-red-500 text-white hover:bg-red-600">Hapus</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <!-- Siswa -->
+        <section v-if="activeTab==='siswa'">
+          <h2 class="text-2xl font-semibold mb-4">Data Siswa</h2>
+
+          <!-- Filter & Search -->
+          <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-4">
+            <div class="flex items-center gap-3">
+              <label class="text-sm">Filter Kelas:</label>
+              <select v-model="filterKelas" class="border rounded p-2">
+                <option value="">Semua</option>
+                <option v-for="kelas in daftarKelas" :key="kelas" :value="kelas">{{ kelas }}</option>
+              </select>
+            </div>
+            <div class="flex items-center gap-3">
+              <label class="text-sm">Cari Nama/NISN:</label>
+              <input v-model="searchQuery" type="text" placeholder="Ketik kata kunci..." class="border rounded p-2 w-64" />
+            </div>
+            <div class="flex items-center gap-3">
+              <label class="text-sm">Baris per halaman:</label>
+              <select v-model.number="siswaPageSize" class="border rounded p-1">
+                <option :value="5">5</option>
+                <option :value="10">10</option>
+                <option :value="20">20</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Tabel Siswa -->
+          <table class="min-w-full bg-white shadow rounded">
+            <thead>
+              <tr class="bg-indigo-100">
+                <th class="px-4 py-2">NISN</th>
+                <th class="px-4 py-2">Nama</th>
+                <th class="px-4 py-2">Kelas</th>
+                <th class="px-4 py-2">Paralel</th>
+                <th class="px-4 py-2">Status</th>
+                <th class="px-4 py-2">Aksi</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="row in pagedSiswa" :key="row.id" class="border-b hover:bg-gray-50">
+                <td class="px-4 py-2">{{ row.nisn }}</td>
+                <td class="px-4 py-2">{{ row.nama }}</td>
+                <td class="px-4 py-2">{{ row.kelas }}</td>
+                <td class="px-4 py-2">{{ row.paralel_kelas }}</td>
+                <td class="px-4 py-2">{{ row.status }}</td>
+                <td class="px-4 py-2 flex gap-2">
+                  <button @click="editSiswa(row)" class="px-3 py-1 border rounded bg-white hover:bg-gray-50">Edit</button>
+                  <button @click="deleteSiswa(row.id)" class="px-3 py-1 border rounded bg-red-500 text-white hover:bg-red-600">Hapus</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+
+          <!-- Paginasi -->
+          <div class="flex items-center justify-between mt-3">
+            <button @click="siswaPrevPage" :disabled="siswaPage===1" class="px-3 py-1 border rounded bg-white hover:bg-gray-50 disabled:opacity-50">Prev</button>
+            <span class="text-sm">Halaman {{ siswaPage }} / {{ siswaTotalPages }}</span>
+            <button @click="siswaNextPage" :disabled="siswaPage>=siswaTotalPages" class="px-3 py-1 border rounded bg-white hover:bg-gray-50 disabled:opacity-50">Next</button>
+          </div>
+
+          <!-- Modal Edit Siswa -->
+          <div v-if="siswaEditItem" class="fixed inset-0 bg-black/30 flex items-center justify-center">
+            <div class="card-glass pastel-green w-full max-w-lg">
+              <h3 class="text-lg font-bold mb-3">Edit Siswa</h3>
+              <form @submit.prevent="saveSiswaEdit" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-sm font-medium">NISN</label>
+                  <input v-model="siswaEditItem.nisn" type="text" class="w-full border rounded p-2" required />
+                </div>
+                <div>
+                  <label class="block text-sm font-medium">Nama</label>
+                  <input v-model="siswaEditItem.nama" type="text" class="w-full border rounded p-2" required />
+                </div>
+                <div>
+                  <label class="block text-sm font-medium">Kelas</label>
+                  <input v-model="siswaEditItem.kelas" type="text" class="w-full border rounded p-2" required />
+                </div>
+                <div>
+                  <label class="block text-sm font-medium">Paralel</label>
+                  <input v-model="siswaEditItem.paralel_kelas" type="text" class="w-full border rounded p-2" />
+                </div>
+                <div class="md:col-span-2 flex gap-3">
+                  <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded">Simpan</button>
+                  <button type="button" @click="cancelSiswaEdit" class="px-4 py-2 border rounded bg-white hover:bg-gray-50">Batal</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <!-- Absensi -->
+        <section v-if="activeTab==='absensi'">
+          <h2 class="text-2xl font-semibold mb-4">Data Absensi</h2>
+          <table class="min-w-full bg-white shadow rounded">
+            <thead>
+              <tr class="bg-indigo-100">
+                <th class="px-4 py-2">Nama</th>
+                <th class="px-4 py-2">Tanggal</th>
+                <th class="px-4 py-2">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="row in absensi" :key="row.id" class="border-b hover:bg-gray-50">
+                <td class="px-4 py-2">{{ row.nama }}</td>
+                <td class="px-4 py-2">{{ row.tanggal }}</td>
+                <td class="px-4 py-2">{{ row.status }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Vue Script -->
+  <script>
+    const { createApp } = Vue;
+
+    createApp({
+      data() {
+        return {
+          activeTab: 'dashboard',
+
+          // Dashboard data
+          peminjaman: [],
+          prestasi: [],
+          siswa: [],
+          absensi: [],
+          totalSiswa: 0,
+
+          // Peminjaman
+          showPeminjamanModal: false,
+          form: { nama:'', noWa:'', kelas:'', ruang:'', jamMulai:'', jamSelesai:'', namaKegiatan:'', tanggal:'', peralatan:'', suratFile:null },
+          page: 1,
+          pageSize: 10,
+          loadingSubmit: false,
+          submitMessage: '',
+          submitError: '',
+          editItem: null,
+          editError: '',
+
+          // Prestasi
+          showPrestasiModal: false,
+          prestasiForm: {
+            kelas:'', paralel_kelas:'', nisn:'', nama:'',
+            bidang:'', kejuaraan:'', tingkat:'', tahun:'',
+            jenis:'', keterangan:'', bukti_piagam:null, foto:null
+          },
+          prestasiMessage: '',
+          prestasiError: '',
+          prestasiPage: 1,
+          prestasiPageSize: 10,
+          prestasiEditItem: null,
+          prestasiEditError: '',
+          showSuggestions: false,
+          nisnSuggestions: [],
+          _nisnTimer: null,
+
+          // Siswa
+          daftarKelas: [],
+          filterKelas: '',
+          searchQuery: '',
+          siswaPage: 1,
+          siswaPageSize: 10,
+          siswaEditItem: null
+        };
+      },
+
+      computed: {
+        // Peminjaman paginasi
+        totalPages() { return Math.max(1, Math.ceil(this.peminjaman.length / this.pageSize)); },
+        pagedPeminjaman() {
+          const start = (this.page - 1) * this.pageSize;
+          return this.peminjaman.slice(start, start + this.pageSize);
+        },
+
+        // Prestasi paginasi
+        prestasiTotalPages() { return Math.max(1, Math.ceil(this.prestasi.length / this.prestasiPageSize)); },
+        pagedPrestasi() {
+          const start = (this.prestasiPage - 1) * this.prestasiPageSize;
+          return this.prestasi.slice(start, start + this.prestasiPageSize);
+        },
+
+        // Siswa: filter + paginasi
+        siswaTotalPages() { return Math.max(1, Math.ceil(this.filteredSiswa.length / this.siswaPageSize)); },
+        filteredSiswa() {
+          let data = this.siswa;
+          if (this.filterKelas) data = data.filter(s => s.kelas === this.filterKelas);
+          if (this.searchQuery) {
+            const q = this.searchQuery.toLowerCase();
+            data = data.filter(s =>
+              (s.nama || '').toLowerCase().includes(q) || (s.nisn || '').toLowerCase().includes(q)
+            );
+          }
+          return data;
+        },
+        pagedSiswa() {
+          const start = (this.siswaPage - 1) * this.siswaPageSize;
+          return this.filteredSiswa.slice(start, start + this.siswaPageSize);
+        }
+      },
+
+      mounted() {
+        this.loadPeminjaman();
+        this.loadPrestasi();
+        this.loadSiswa();
+        this.loadAbsensi();
+        this.loadTotalSiswa();
+        loadPesanWidget();
+      },
+
+      methods: {
+        // ====== Dashboard loaders ======
+        async loadPeminjaman() {
+          try { const res = await axios.get('/data'); this.peminjaman = res.data; }
+          catch (err) { console.error('Gagal ambil peminjaman', err); }
+        },
+        async loadPrestasi() {
+          try { const res = await axios.get('/prestasi/data'); this.prestasi = res.data; this.renderPrestasiChart(); }
+          catch (err) { console.error('Gagal ambil prestasi', err); }
+        },
+        async loadSiswa() {
+          try {
+            const res = await axios.get('/siswa/data');
+            this.siswa = res.data;
+            this.daftarKelas = [...new Set(this.siswa.map(s => s.kelas).filter(Boolean))];
+            this.renderSiswaChart();
+          } catch (err) { console.error('Gagal ambil siswa', err); }
+        },
+        async loadAbsensi() {
+          try { const res = await axios.get('/api/absensi'); this.absensi = res.data; }
+          catch (err) { console.error('Gagal ambil absensi', err); }
+        },
+        async loadTotalSiswa() {
+          try { const res = await axios.get('/api/total-siswa'); this.totalSiswa = res.data.totalSiswa; }
+          catch (err) { console.error('Gagal ambil total siswa', err); }
+        },
+
+        // ====== Chart render ======
+        renderSiswaChart() {
+          const aktif = this.siswa.filter(s => s.status === 'Aktif').length;
+          const nonaktif = this.siswa.filter(s => s.status !== 'Aktif').length;
+          const ctx = document.getElementById('chartSiswa');
+          if (!ctx) return;
+          new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+              labels: ['Aktif', 'Nonaktif'],
+              datasets: [{ data: [aktif, nonaktif], backgroundColor: ['#4f46e5', '#f87171'] }]
+            }
+          });
+        },
+        renderPrestasiChart() {
+          const tahunMap = {};
+          this.prestasi.forEach(p => { if (p.tahun) tahunMap[p.tahun] = (tahunMap[p.tahun] || 0) + 1; });
+          const labels = Object.keys(tahunMap);
+          const data = Object.values(tahunMap);
+          const ctx = document.getElementById('chartPrestasi');
+          if (!ctx) return;
+          new Chart(ctx, {
+            type: 'bar',
+            data: {
+              labels,
+              datasets: [{ label: 'Jumlah Prestasi', data, backgroundColor: '#10b981' }]
+            }
+          });
+        },
+
+        // ====== Peminjaman CRUD ======
+        onFileChange(e) { this.form.suratFile = e.target.files?.[0] || null; },
+        async submitPeminjaman() {
+          this.submitMessage = ''; this.submitError = '';
+          if (!this.form.suratFile) { this.submitError = 'File surat wajib diunggah.'; return; }
+          const fd = new FormData();
+          Object.keys(this.form).forEach(k => {
+            if (k !== 'suratFile') fd.append(k, this.form[k]);
+          });
+          fd.append('surat', this.form.suratFile);
+          this.loadingSubmit = true;
+          try {
+            await axios.post('/submit', fd, { headers: { 'Content-Type': 'multipart/form-data' } });
+            this.submitMessage = 'Pengajuan terkirim.';
+            await this.loadPeminjaman();
+            this.showPeminjamanModal = false;
+            this.form = { nama:'', noWa:'', kelas:'', ruang:'', jamMulai:'', jamSelesai:'', namaKegiatan:'', tanggal:'', peralatan:'', suratFile:null };
+          } catch (err) {
+            this.submitError = 'Gagal mengirim pengajuan.'; console.error(err);
+          } finally { this.loadingSubmit = false; }
+        },
+        updateStatus(row) {
+          axios.post('/api/update-status', { id: row.id, status: row.status }).catch(err => console.error(err));
+        },
+        editRow(row) { this.editItem = { ...row }; },
+        saveEdit() {
+          try {
+            const target = this.peminjaman.find(r => r.id === this.editItem.id);
+            if (target) Object.assign(target, this.editItem);
+            this.editItem = null;
+          } catch (e) { this.editError = 'Gagal menyimpan perubahan'; }
+        },
+        cancelEdit() { this.editItem = null; },
+        prevPage() { if (this.page > 1) this.page--; },
+        nextPage() { if (this.page < this.totalPages) this.page++; },
+
+        // ====== Prestasi CRUD + Autocomplete ======
+        onPiagamChange(e) { this.prestasiForm.bukti_piagam = e.target.files?.[0] || null; },
+        onFotoChange(e) { this.prestasiForm.foto = e.target.files?.[0] || null; },
+        async submitPrestasi() {
+          this.prestasiMessage = ''; this.prestasiError = '';
+          try {
+            const formData = new FormData();
+            // append fields
+            Object.keys(this.prestasiForm).forEach(k => {
+              if (k !== 'bukti_piagam' && k !== 'foto') formData.append(k, this.prestasiForm[k] ?? '');
+            });
+            // append files
+            if (this.prestasiForm.bukti_piagam) formData.append('bukti_piagam', this.prestasiForm.bukti_piagam);
+            if (this.prestasiForm.foto) formData.append('foto', this.prestasiForm.foto);
+
+            const res = await axios.post('/prestasi/submit', formData, { headers: { 'Content-Type': 'multipart/form-data' } });
+            this.prestasiMessage = res.data?.message || 'Prestasi tersimpan ✅';
+            this.showPrestasiModal = false;
+            await this.loadPrestasi();
+            // reset form
+            this.prestasiForm = { kelas:'', paralel_kelas:'', nisn:'', nama:'', bidang:'', kejuaraan:'', tingkat:'', tahun:'', jenis:'', keterangan:'', bukti_piagam:null, foto:null };
+          } catch (err) {
+            console.error(err);
+            this.prestasiError = 'Gagal simpan prestasi.';
+          }
+        },
+        editPrestasi(row) { this.prestasiEditError = ''; this.prestasiEditItem = { ...row, newPiagam:null, newFoto:null }; },
+        onPiagamEditChange(e) { if (this.prestasiEditItem) this.prestasiEditItem.newPiagam = e.target.files?.[0] || null; },
+        onFotoEditChange(e) { if (this.prestasiEditItem) this.prestasiEditItem.newFoto = e.target.files?.[0] || null; },
+        async savePrestasiEdit() {
+          try {
+            const fd = new FormData();
+            fd.append('nama', this.prestasiEditItem.nama);
+            fd.append('bidang', this.prestasiEditItem.bidang ?? '');
+            fd.append('kejuaraan', this.prestasiEditItem.kejuaraan ?? '');
+            fd.append('tingkat', this.prestasiEditItem.tingkat ?? '');
+            fd.append('tahun', this.prestasiEditItem.tahun ?? '');
+            if (this.prestasiEditItem.newPiagam) fd.append('bukti_piagam', this.prestasiEditItem.newPiagam);
+            if (this.prestasiEditItem.newFoto) fd.append('foto', this.prestasiEditItem.newFoto);
+
+            await axios.post(`/prestasi/update/${this.prestasiEditItem.id}`, fd, { headers: { 'Content-Type': 'multipart/form-data' } });
+            await this.loadPrestasi();
+            this.prestasiEditItem = null;
+          } catch (err) {
+            console.error(err);
+            this.prestasiEditError = 'Gagal memperbarui prestasi';
+          }
+        },
+        cancelPrestasiEdit() { this.prestasiEditItem = null; },
+        async deletePrestasi(id) {
+          if (!confirm('Yakin hapus prestasi ini?')) return;
+          try { await axios.delete(`/prestasi/${id}`); await this.loadPrestasi(); }
+          catch (err) { alert('Gagal hapus prestasi'); console.error(err); }
+        },
+        onNisnInput() {
+          const q = (this.prestasiForm.nisn || '').trim();
+          clearTimeout(this._nisnTimer);
+          if (q.length < 3) { this.nisnSuggestions = []; this.showSuggestions = false; return; }
+          this._nisnTimer = setTimeout(async () => {
+            try {
+              const res = await axios.get(`/api/siswa/search?q=${encodeURIComponent(q)}`);
+              this.nisnSuggestions = res.data || [];
+              this.showSuggestions = this.nisnSuggestions.length > 0;
+            } catch (e) {
+              console.error('Autocomplete NISN gagal', e);
+              this.nisnSuggestions = [];
+              this.showSuggestions = false;
+            }
+          }, 250);
+        },
+        pilihNisn(s) {
+          this.prestasiForm.nisn = s.nisn;
+          this.prestasiForm.nama = s.nama;
+          this.prestasiForm.kelas = s.kelas;
+          this.prestasiForm.paralel_kelas = s.paralel_kelas || '';
+          this.showSuggestions = false;
+        },
+        async autoFillNama() {
+          if (!this.prestasiForm.nisn) return;
+          try {
+            const res = await axios.get(`/api/siswa/by-nisn/${this.prestasiForm.nisn}`);
+            if (Array.isArray(res.data) && res.data.length > 0) {
+              const s = res.data[0];
+              this.prestasiForm.nama = s.nama;
+              this.prestasiForm.kelas = s.kelas;
+              this.prestasiForm.paralel_kelas = s.paralel_kelas || '';
+            }
+          } catch (err) { console.error('Gagal ambil data siswa', err); }
+        },
+        prestasiPrevPage() { if (this.prestasiPage > 1) this.prestasiPage--; },
+        prestasiNextPage() { if (this.prestasiPage < this.prestasiTotalPages) this.prestasiPage++; },
+
+        // ====== Siswa pagination & filter ======
+        siswaPrevPage() { if (this.siswaPage > 1) this.siswaPage--; },
+        siswaNextPage() { if (this.siswaPage < this.siswaTotalPages) this.siswaPage++; },
+        editSiswa(row) { this.siswaEditItem = { ...row }; },
+        saveSiswaEdit() {
+          try {
+            const target = this.siswa.find(s => s.id === this.siswaEditItem.id);
+            if (target) Object.assign(target, this.siswaEditItem);
+            this.siswaEditItem = null;
+          } catch (e) { console.error(e); }
+        },
+        cancelSiswaEdit() { this.siswaEditItem = null; },
+        deleteSiswa(id) { this.siswa = this.siswa.filter(s => s.id !== id); },
+
+        // ====== Util ======
+        exportExcel() { window.open('/export', '_blank'); }
+      }
+    }).mount('#app');
+
+    // Pesan widget loader
+    async function loadPesanWidget() {
+      try {
+        const res = await fetch('/admin/pesan');
+        const rows = await res.json();
+        const list = document.getElementById('pesanList');
+        list.innerHTML = rows.slice(0, 5).map(r => `
+          <li class="border-b border-gray-700 pb-1">
+            <span class="font-medium">${r.nama}</span>:
+            <span class="truncate" title="${r.pesan}">${r.pesan}</span>
+            <div class="text-xs opacity-70">${new Date(r.waktu).toLocaleString()}</div>
+          </li>
+        `).join('');
+      } catch (err) {
+        document.getElementById('pesanList').innerHTML = `<li class="text-red-400">Gagal memuat pesan ❌</li>`;
+      }
+    }
+  </script>
+</body>
+</html>

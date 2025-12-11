@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Data Siswa - Admin Panel</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+
+    <style>
+        :root {
+            --bg: #050608;
+            --card: #0e1113;
+            --neon-lime: #dcfa30;
+            --neon-purple: #7c4dff;
+        }
+
+        body {
+            background: var(--bg);
+            color: #e2e8f0;
+            font-family: system-ui, sans-serif;
+        }
+
+        .card-border {
+            background: var(--card);
+            border-radius: 12px;
+            border: 1px solid rgba(0, 255, 106, 0.08);
+        }
+
+        .neon-text {
+            text-shadow: 0 0 8px rgba(0, 255, 106, 0.12);
+        }
+
+        .status-badge {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .status-approved {
+            background: rgba(34, 197, 94, 0.1);
+            color: #4ade80;
+            border: 1px solid rgba(34, 197, 94, 0.3);
+        }
+
+        .status-pending {
+            background: rgba(234, 179, 8, 0.1);
+            color: #facc15;
+            border: 1px solid rgba(234, 179, 8, 0.3);
+        }
+
+        .status-rejected {
+            background: rgba(239, 68, 68, 0.1);
+            color: #f87171;
+            border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+    </style>
+</head>
+
+<body class="min-h-screen p-6">
+
+    <!-- Header -->
+    <div class="flex items-center justify-between mb-6">
+        <div>
+            <h1 class="text-2xl font-bold neon-text">Data Siswa</h1>
+            <p class="text-sm text-gray-400">Manajemen data siswa lengkap dengan pagination</p>
+        </div>
+        <div class="flex items-center gap-3">
+            <a href="admin_panel.html" class="px-4 py-2 rounded-lg border border-gray-600 hover:bg-gray-800 transition">
+                <i class="fas fa-arrow-left mr-2"></i>Kembali
+            </a>
+        </div>
+    </div>
+
+    <!-- Controls -->
+    <div class="card-border p-4 mb-6">
+        <div class="flex flex-col md:flex-row gap-4 items-start md:items-center justify-between">
+            <div class="flex flex-wrap gap-3">
+                <button onclick="openAddModal()"
+                    class="px-4 py-2 rounded-lg bg-green-600 hover:bg-green-700 transition">
+                    <i class="fas fa-plus mr-2"></i>Tambah Siswa
+                </button>
+                <button onclick="exportToCSV()"
+                    class="px-4 py-2 rounded-lg border border-gray-600 hover:bg-gray-800 transition">
+                    <i class="fas fa-download mr-2"></i>Export CSV
+                </button>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-3 w-full md:w-auto">
+                <input type="search" id="searchInput" placeholder="Cari nama / NISN / kelas..."
+                    class="px-4 py-2 rounded-lg bg-gray-900 border border-gray-700 focus:border-green-500 focus:outline-none w-full"
+                    oninput="handleSearch()">
+                <select id="statusFilter"
+                    class="px-4 py-2 rounded-lg bg-gray-900 border border-gray-700 focus:border-green-500 focus:outline-none"
+                    onchange="handleFilter()">
+                    <option value="">Semua Status</option>
+                    <option value="Aktif">Aktif</option>
+                    <option value="Alumni">Alumni</option>
+                    <option value="Non Aktif">Non Aktif</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <!-- Table -->
+    <div class="card-border p-6">
+        <div class="overflow-x-auto">
+            <table class="w-full">
+                <thead class="bg-gray-800">
+                    <tr>
+                        <th class="p-3 text-left text-sm font-semibold">NISN</th>
+                        <th class="p-3 text-left text-sm font-semibold">Nama</th>
+                        <th class="p-3 text-left text-sm font-semibold">Kelas</th>
+                        <th class="p-3 text-left text-sm font-semibold">Status</th>
+                        <th class="p-3 text-left text-sm font-semibold">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody id="siswaTableBody" class="divide-y divide-gray-700">
+                    <!-- Data akan diisi oleh JavaScript -->
+                    <tr>
+                        <td colspan="5" class="p-4 text-center text-gray-400">
+                            <i class="fas fa-spinner fa-spin mr-2"></i>Memuat data...
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-4 mt-6 pt-4 border-t border-gray-700">
+            <div class="text-sm text-gray-400">
+                Menampilkan <span id="pageInfo">-</span> data
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button id="prevBtn" onclick="changePage(currentPage - 1)"
+                    class="px-3 py-2 rounded border border-gray-600 hover:bg-gray-800 disabled:opacity-50 disabled:cursor-not-allowed"
+                    disabled>
+                    <i class="fas fa-chevron-left"></i>
+                </button>
+
+                <div id="pageNumbers" class="flex gap-1">
+                    <!-- Page numbers akan diisi oleh JavaScript -->
+                </div>
+
+                <button id="nextBtn" onclick="changePage(currentPage + 1)"
+                    class="px-3 py-2 rounded border border-gray-600 hover:bg-gray-800 disabled:opacity-50 disabled:cursor-not-allowed"
+                    disabled>
+                    <i class="fas fa-chevron-right"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add/Edit Modal -->
+    <div id="siswaModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center p-4 z-50">
+        <div class="bg-gray-800 rounded-xl max-w-md w-full p-6">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-semibold" id="modalTitle">Tambah Siswa</h3>
+                <button onclick="closeModal()" class="text-gray-400 hover:text-white">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <form id="siswaForm" onsubmit="handleFormSubmit(event)">
+                <input type="hidden" id="editId">
+
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium mb-1">NISN</label>
+                        <input type="text" id="nisnInput" required
+                            class="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg focus:outline-none focus:border-green-500">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Nama</label>
+                        <input type="text" id="namaInput" required
+                            class="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg focus:outline-none focus:border-green-500">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Kelas</label>
+                        <input type="text" id="kelasInput"
+                            class="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg focus:outline-none focus:border-green-500"
+                            placeholder="Contoh: X IPA 1">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Status</label>
+                        <select id="statusInput"
+                            class="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg focus:outline-none focus:border-green-500">
+                            <option value="Aktif">Aktif</option>
+                            <option value="Alumni">Alumni</option>
+                            <option value="Non Aktif">Non Aktif</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="flex gap-3 mt-6">
+                    <button type="button" onclick="closeModal()"
+                        class="flex-1 px-4 py-2 border border-gray-600 rounded-lg hover:bg-gray-700 transition">
+                        Batal
+                    </button>
+                    <button type="submit"
+                        class="flex-1 px-4 py-2 bg-green-600 rounded-lg hover:bg-green-700 transition">
+                        Simpan
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Configuration
+        let currentPage = 1;
+        let totalPages = 1;
+        const itemsPerPage = 10;
+        let allData = [];
+        let filteredData = [];
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function () {
+            loadData();
+        });
+
+        // Load data from API
+        async function loadData() {
+            try {
+                showLoading(true);
+
+                // Ganti dengan API endpoint yang sesuai
+                const response = await fetch('/api/siswa');
+                const result = await response.json();
+
+                if (result.success) {
+                    allData = result.data;
+                    applyFilters();
+                } else {
+                    throw new Error(result.message || 'Gagal memuat data');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                showError('Gagal memuat data: ' + error.message);
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        // Apply search and filter
+        function applyFilters() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const statusFilter = document.getElementById('statusFilter').value;
+
+            filteredData = allData.filter(item => {
+                const matchesSearch = !searchTerm ||
+                    item.nisn.toLowerCase().includes(searchTerm) ||
+                    item.nama.toLowerCase().includes(searchTerm) ||
+                    item.kelas.toLowerCase().includes(searchTerm);
+
+                const matchesStatus = !statusFilter || item.status === statusFilter;
+
+                return matchesSearch && matchesStatus;
+            });
+
+            currentPage = 1;
+            renderTable();
+            renderPagination();
+        }
+
+        // Render table
+        function renderTable() {
+            const tbody = document.getElementById('siswaTableBody');
+            const startIndex = (currentPage - 1) * itemsPerPage;
+            const pageData = filteredData.slice(startIndex, startIndex + itemsPerPage);
+
+            if (pageData.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="5" class="p-4 text-center text-gray-400">
+                            <i class="fas fa-inbox mr-2"></i>Tidak ada data yang ditemukan
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = pageData.map(item => `
+                <tr class="hover:bg-gray-750 transition-colors">
+                    <td class="p-3">${escapeHtml(item.nisn)}</td>
+                    <td class="p-3">${escapeHtml(item.nama)}</td>
+                    <td class="p-3">${escapeHtml(item.kelas)}</td>
+                    <td class="p-3">
+                        <span class="status-badge ${getStatusClass(item.status)}">
+                            ${escapeHtml(item.status)}
+                        </span>
+                    </td>
+                    <td class="p-3">
+                        <div class="flex gap-2">
+                            <button 
+                                onclick="editItem(${item.id})" 
+                                class="px-3 py-1 bg-blue-600 rounded text-sm hover:bg-blue-700 transition"
+                            >
+                                <i class="fas fa-edit mr-1"></i>Edit
+                            </button>
+                            <button 
+                                onclick="deleteItem(${item.id})" 
+                                class="px-3 py-1 bg-red-600 rounded text-sm hover:bg-red-700 transition"
+                            >
+                                <i class="fas fa-trash mr-1"></i>Hapus
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // Render pagination
+        function renderPagination() {
+            totalPages = Math.ceil(filteredData.length / itemsPerPage);
+
+            // Update page info
+            const startItem = (currentPage - 1) * itemsPerPage + 1;
+            const endItem = Math.min(currentPage * itemsPerPage, filteredData.length);
+            document.getElementById('pageInfo').textContent = `${startItem}-${endItem} dari ${filteredData.length}`;
+
+            // Update buttons
+            document.getElementById('prevBtn').disabled = currentPage <= 1;
+            document.getElementById('nextBtn').disabled = currentPage >= totalPages;
+
+            // Render page numbers
+            const pageNumbers = document.getElementById('pageNumbers');
+            pageNumbers.innerHTML = '';
+
+            // Show max 5 page numbers
+            let startPage = Math.max(1, currentPage - 2);
+            let endPage = Math.min(totalPages, startPage + 4);
+
+            if (endPage - startPage < 4) {
+                startPage = Math.max(1, endPage - 4);
+            }
+
+            for (let i = startPage; i <= endPage; i++) {
+                const button = document.createElement('button');
+                button.className = `px-3 py-2 rounded border text-sm ${i === currentPage
+                        ? 'bg-green-600 border-green-600 text-white'
+                        : 'border-gray-600 hover:bg-gray-800'
+                    }`;
+                button.textContent = i;
+                button.onclick = () => changePage(i);
+                pageNumbers.appendChild(button);
+            }
+        }
+
+        // Change page
+        function changePage(page) {
+            if (page < 1 || page > totalPages) return;
+            currentPage = page;
+            renderTable();
+            renderPagination();
+        }
+
+        // Search handler dengan debounce
+        let searchTimeout;
+        function handleSearch() {
+            clearTimeout(searchTimeout);
+            searchTimeout = setTimeout(applyFilters, 500);
+        }
+
+        // Filter handler
+        function handleFilter() {
+            applyFilters();
+        }
+
+        // Modal functions
+        function openAddModal() {
+            document.getElementById('modalTitle').textContent = 'Tambah Siswa';
+            document.getElementById('siswaForm').reset();
+            document.getElementById('editId').value = '';
+            document.getElementById('siswaModal').classList.remove('hidden');
+        }
+
+        function editItem(id) {
+            const item = allData.find(d => d.id === id);
+            if (!item) return;
+
+            document.getElementById('modalTitle').textContent = 'Edit Siswa';
+            document.getElementById('editId').value = item.id;
+            document.getElementById('nisnInput').value = item.nisn;
+            document.getElementById('namaInput').value = item.nama;
+            document.getElementById('kelasInput').value = item.kelas;
+            document.getElementById('statusInput').value = item.status;
+
+            document.getElementById('siswaModal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('siswaModal').classList.add('hidden');
+        }
+
+        // Form submit
+        async function handleFormSubmit(event) {
+            event.preventDefault();
+
+            const formData = {
+                id: document.getElementById('editId').value,
+                nisn: document.getElementById('nisnInput').value,
+                nama: document.getElementById('namaInput').value,
+                kelas: document.getElementById('kelasInput').value,
+                status: document.getElementById('statusInput').value
+            };
+
+            try {
+                // Ganti dengan API endpoint yang sesuai
+                const url = formData.id ? `/api/siswa/${formData.id}` : '/api/siswa';
+                const method = formData.id ? 'PUT' : 'POST';
+
+                const response = await fetch(url, {
+                    method: method,
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(formData)
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    closeModal();
+                    loadData(); // Reload data
+                    showSuccess(formData.id ? 'Data berhasil diupdate' : 'Data berhasil ditambahkan');
+                } else {
+                    throw new Error(result.message || 'Gagal menyimpan data');
+                }
+            } catch (error) {
+                showError('Gagal menyimpan data: ' + error.message);
+            }
+        }
+
+        // Delete item
+        async function deleteItem(id) {
+            if (!confirm('Apakah Anda yakin ingin menghapus data ini?')) return;
+
+            try {
+                const response = await fetch(`/api/siswa/${id}`, {
+                    method: 'DELETE'
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    loadData(); // Reload data
+                    showSuccess('Data berhasil dihapus');
+                } else {
+                    throw new Error(result.message || 'Gagal menghapus data');
+                }
+            } catch (error) {
+                showError('Gagal menghapus data: ' + error.message);
+            }
+        }
+
+        // Export to CSV
+        function exportToCSV() {
+            const headers = ['NISN', 'Nama', 'Kelas', 'Status'];
+            const csvData = filteredData.map(item => [
+                item.nisn,
+                item.nama,
+                item.kelas,
+                item.status
+            ]);
+
+            const csvContent = [headers, ...csvData]
+                .map(row => row.map(field => `"${field}"`).join(','))
+                .join('\n');
+
+            const blob = new Blob([csvContent], { type: 'text/csv' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `data-siswa-${new Date().toISOString().split('T')[0]}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        // Utility functions
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function getStatusClass(status) {
+            const statusMap = {
+                'Aktif': 'status-approved',
+                'Alumni': 'status-pending',
+                'Non Aktif': 'status-rejected'
+            };
+            return statusMap[status] || 'status-pending';
+        }
+
+        function showLoading(show) {
+            const tbody = document.getElementById('siswaTableBody');
+            if (show) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="5" class="p-4 text-center text-gray-400">
+                            <i class="fas fa-spinner fa-spin mr-2"></i>Memuat data...
+                        </td>
+                    </tr>
+                `;
+            }
+        }
+
+        function showSuccess(message) {
+            // Anda bisa menggunakan toast library atau alert sederhana
+            alert('✅ ' + message);
+        }
+
+        function showError(message) {
+            alert('❌ ' + message);
+        }
+    </script>
+</body>
+
+</html>
